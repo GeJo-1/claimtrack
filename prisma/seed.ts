@@ -14,6 +14,7 @@ import 'dotenv/config';
 import { createPrismaClient } from '../server/src/db/client';
 import { seedReferenceData } from './seed/referenceData';
 import { seedUsers } from './seed/users';
+import { seedClaims } from './seed/claims';
 
 // ------------------------------------------------------------
 // SECTION 1: Safety checks
@@ -37,7 +38,13 @@ async function main(): Promise<void> {
   console.log('Seeding demo users…');
   const userCount = await seedUsers(prisma);
 
-  console.log(`Done. Users in database: ${userCount}.`);
+  console.log('Seeding synthetic claims…');
+  const claimCount = await seedClaims(prisma);
+
+  const auditCount = await prisma.auditLog.count();
+  console.log(
+    `Done. Users: ${userCount}. New claims: ${claimCount}. Audit entries: ${auditCount}.`,
+  );
 }
 
 main()
