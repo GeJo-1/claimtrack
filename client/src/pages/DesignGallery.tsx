@@ -22,6 +22,7 @@ import { StatusPill, type ClaimStatus } from '@/components/StatusPill';
 import { useTheme } from '@/hooks/useTheme';
 import { fadeUp, stagger } from '@/motion.config';
 import FeedbackShowcase from '@/pages/FeedbackShowcase';
+import { ApiStatus } from '@/components/ApiStatus';
 
 // ------------------------------------------------------------
 // SECTION 1: Sample data
@@ -94,6 +95,7 @@ export default function DesignGallery() {
           <p className="mt-3 max-w-xl text-lg text-ink/70">
             Every component, in every state. Try Tab to see the focus ring.
           </p>
+          <ApiStatus />
         </motion.div>
 
         <Section title="Buttons">
