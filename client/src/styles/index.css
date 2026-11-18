@@ -1,0 +1,166 @@
+/**
+ * ============================================================
+ * FILE: client/src/styles/index.css
+ * PURPOSE: The design foundation: fonts, colour tokens, shadows, radii, type scale,
+ *          light/dark surfaces, the gradient mesh and the grain overlay.
+ * USED BY: client/src/main.tsx (loaded once for the whole app).
+ * HOW IT WORKS (plain English): 1) loads the 3 self-hosted fonts 2) tells Tailwind
+ *   our tokens (and removes its default colours so nothing looks "template")
+ *   3) defines which colours the page uses in light and in dark mode
+ *   4) adds a few special surfaces and the reduced-motion safety rule.
+ * RELATED REQUIREMENT: Section 6.3: visual direction, typography, shape and depth
+ * ============================================================
+ */
+
+/* ------------------------------------------------------------
+   SECTION 1: Fonts (variable, Latin subset loaded on demand)
+   ------------------------------------------------------------ */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/jetbrains-mono';
+
+@import 'tailwindcss';
+
+/* Dark mode is switched by a "dark" class on <html> (see useTheme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------
+   SECTION 2: Tailwind theme (our tokens)
+   What it does: maps class names such as "bg-primary-500" to our brand variables.
+   Why: "--color-*: initial" removes Tailwind's default palette, so only brand
+        colours exist and the UI cannot drift back to a generic look.
+   ------------------------------------------------------------ */
+@theme inline {
+  --color-*: initial;
+
+  --color-primary-900: var(--brand-primary-900);
+  --color-primary-700: var(--brand-primary-700);
+  --color-primary-500: var(--brand-primary-500);
+  --color-primary-300: var(--brand-primary-300);
+  --color-primary-100: var(--brand-primary-100);
+  --color-accent-500: var(--brand-accent-500);
+  --color-accent-300: var(--brand-accent-300);
+
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-ink: var(--surface-ink);
+  --color-line: var(--surface-line);
+  --color-on-primary: var(--brand-surface-light-card);
+
+  --color-status-submitted: var(--brand-status-submitted);
+  --color-status-review: var(--brand-status-underReview);
+  --color-status-info: var(--brand-status-infoRequested);
+  --color-status-assessment: var(--brand-status-assessment);
+  --color-status-settled: var(--brand-status-settled);
+  --color-status-declined: var(--brand-status-declined);
+  --color-status-risk: var(--brand-status-atRisk);
+
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
+  --font-sans: 'Figtree Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+
+  /* Fluid type scale: sizes grow smoothly between phone and desktop */
+  --text-display: clamp(2.25rem, 1.4rem + 3.4vw, 2.75rem);
+  --text-display--line-height: 1.18;
+  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2rem);
+  --text-h1--line-height: 1.25;
+  --text-h2: clamp(1.4rem, 1.2rem + 0.8vw, 1.5rem);
+  --text-h2--line-height: 1.33;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.4;
+
+  /* Shape: 12px for cards and inputs, 20px for hero panels */
+  --radius-card: 12px;
+  --radius-hero: 20px;
+
+  /* Three shadow levels, tinted with the primary colour instead of pure black */
+  --shadow-rest:
+    0 1px 2px color-mix(in srgb, var(--brand-primary-900) 8%, transparent),
+    0 2px 8px color-mix(in srgb, var(--brand-primary-900) 6%, transparent);
+  --shadow-raised:
+    0 2px 4px color-mix(in srgb, var(--brand-primary-900) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--brand-primary-900) 12%, transparent);
+  --shadow-floating:
+    0 4px 8px color-mix(in srgb, var(--brand-primary-900) 10%, transparent),
+    0 20px 48px color-mix(in srgb, var(--brand-primary-900) 20%, transparent);
+}
+
+/* ------------------------------------------------------------
+   SECTION 3: Light and dark surfaces
+   What it does: picks the page, card and text colours for each mode.
+   ------------------------------------------------------------ */
+:root {
+  --surface-canvas: var(--brand-surface-light-canvas);
+  --surface-card: var(--brand-surface-light-card);
+  --surface-ink: var(--brand-ink-light);
+  --surface-line: color-mix(in srgb, var(--surface-ink) 14%, transparent);
+}
+.dark {
+  --surface-canvas: var(--brand-surface-dark-canvas);
+  --surface-card: var(--brand-surface-dark-card);
+  --surface-ink: var(--brand-ink-dark);
+}
+
+/* ------------------------------------------------------------
+   SECTION 4: Base styles
+   ------------------------------------------------------------ */
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.625;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight;
+  }
+  /* Figures line up in columns */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ------------------------------------------------------------
+   SECTION 5: Signature surfaces
+   What it does: the soft teal/amber mesh and a faint grain.
+   Why: gives auth/landing pages depth. Staff screens will skip these.
+   ------------------------------------------------------------ */
+.mesh-bg {
+  background-color: var(--surface-canvas);
+  background-image:
+    radial-gradient(
+      60rem 36rem at 8% -8%,
+      color-mix(in srgb, var(--brand-primary-300) 38%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      42rem 28rem at 96% 2%,
+      color-mix(in srgb, var(--brand-accent-300) 32%, transparent),
+      transparent 60%
+    );
+}
+.grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ------------------------------------------------------------
+   SECTION 6: Reduced motion
+   What it does: switches animation off for people who ask for less movement.
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
