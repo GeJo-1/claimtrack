@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import { applyBrand } from '@/lib/applyBrand';
 import App from './App';
+import { MotionConfig } from 'motion/react';
 
 // ------------------------------------------------------------
 // SECTION 1: Start the app
@@ -26,6 +27,8 @@ if (!container) throw new Error('The #root element was not found in index.html')
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
   </StrictMode>,
 );

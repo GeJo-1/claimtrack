@@ -1,0 +1,97 @@
+/**
+ * ============================================================
+ * FILE: client/src/components/Icon.tsx
+ * PURPOSE: The single wrapper for every icon in the app.
+ * USED BY: all components and pages that show an icon.
+ * HOW IT WORKS (plain English): 1) a short list maps friendly names ("check")
+ *   to Phosphor icons 2) <Icon name="check" /> draws the icon
+ *   3) icons are hidden from screen readers unless you give a "label".
+ *   Duotone weight is for feature and empty-state icons; regular for dense UI.
+ * RELATED REQUIREMENT: Section 6.2: Phosphor only, wrapped in one <Icon /> component
+ * ============================================================
+ */
+
+import {
+  ArrowRight,
+  Bell,
+  Car,
+  CheckCircle,
+  ChatCircleDots,
+  CircleNotch,
+  ClipboardText,
+  Clock,
+  Eye,
+  EyeSlash,
+  FileText,
+  Info,
+  MagnifyingGlass,
+  Moon,
+  PaperPlaneTilt,
+  PencilSimple,
+  SealCheck,
+  ShieldCheck,
+  Sun,
+  UserCircle,
+  WarningCircle,
+  XCircle,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
+
+// ------------------------------------------------------------
+// SECTION 1: The icon list
+// What it does: our own names for the icons the app is allowed to use.
+// Why: one list keeps the icon style consistent and easy to swap.
+// ------------------------------------------------------------
+const ICONS = {
+  arrowRight: ArrowRight,
+  bell: Bell,
+  check: CheckCircle,
+  chat: ChatCircleDots,
+  clipboard: ClipboardText,
+  clock: Clock,
+  close: XCircle,
+  document: FileText,
+  eye: Eye,
+  eyeOff: EyeSlash,
+  info: Info,
+  moon: Moon,
+  motor: Car,
+  pencil: PencilSimple,
+  search: MagnifyingGlass,
+  seal: SealCheck,
+  send: PaperPlaneTilt,
+  shield: ShieldCheck,
+  spinner: CircleNotch,
+  sun: Sun,
+  user: UserCircle,
+  warning: WarningCircle,
+} satisfies Record<string, PhosphorIcon>;
+
+export type IconName = keyof typeof ICONS;
+
+// ------------------------------------------------------------
+// SECTION 2: The component
+// ------------------------------------------------------------
+interface IconProps {
+  name: IconName;
+  size?: number;
+  weight?: 'regular' | 'duotone';
+  /** Spoken description. Leave empty when the icon is only decoration. */
+  label?: string;
+  className?: string;
+}
+
+/** Draws one icon. Decorative by default (hidden from screen readers). */
+export function Icon({ name, size = 20, weight = 'regular', label, className }: IconProps) {
+  const Glyph = ICONS[name];
+  return (
+    <Glyph
+      size={size}
+      weight={weight}
+      className={className}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    />
+  );
+}

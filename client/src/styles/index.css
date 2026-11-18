@@ -41,6 +41,18 @@
   --color-accent-500: var(--brand-accent-500);
   --color-accent-300: var(--brand-accent-300);
 
+  --color-on-accent: var(--brand-ink-light);
+  --color-edge: var(--surface-edge);
+  --color-brand: var(--surface-brand-text);
+  --color-brand-solid: var(--surface-brand-solid);
+  --color-focus: var(--surface-focus);
+  --color-danger: var(--surface-danger);
+  --color-danger-solid: color-mix(
+    in srgb,
+    var(--brand-status-declined) 80%,
+    var(--brand-primary-900)
+  );
+
   --color-canvas: var(--surface-canvas);
   --color-card: var(--surface-card);
   --color-ink: var(--surface-ink);
@@ -94,11 +106,20 @@
   --surface-card: var(--brand-surface-light-card);
   --surface-ink: var(--brand-ink-light);
   --surface-line: color-mix(in srgb, var(--surface-ink) 14%, transparent);
+  --surface-edge: color-mix(in srgb, var(--surface-ink) 50%, transparent);
+  --surface-brand-text: var(--brand-primary-700);
+  --surface-brand-solid: var(--brand-primary-700);
+  --surface-focus: var(--brand-primary-500);
+  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 80%, var(--brand-primary-900));
 }
 .dark {
   --surface-canvas: var(--brand-surface-dark-canvas);
   --surface-card: var(--brand-surface-dark-card);
   --surface-ink: var(--brand-ink-dark);
+  --surface-brand-text: var(--brand-primary-300);
+  --surface-brand-solid: var(--brand-primary-500);
+  --surface-focus: var(--brand-primary-300);
+  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 60%, var(--brand-ink-dark));
 }
 
 /* ------------------------------------------------------------
@@ -109,6 +130,10 @@
     @apply bg-canvas font-sans text-ink antialiased;
     font-size: 1rem;
     line-height: 1.625;
+    :focus-visible {
+      outline: 2px solid var(--surface-focus);
+      outline-offset: 2px;
+    }
   }
   h1,
   h2,
