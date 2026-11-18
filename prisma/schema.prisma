@@ -1,0 +1,19 @@
+// ============================================================
+// FILE: prisma/schema.prisma
+// PURPOSE: The blueprint of the database: every table, column and relationship.
+// USED BY: Prisma, which turns it into SQL migrations and typed code for the API.
+// HOW IT WORKS (plain English): 1) "generator" says where to write the typed
+//   code (inside the server, in a git-ignored folder) 2) "datasource" says we
+//   use PostgreSQL (the address comes from prisma.config.ts) 3) the tables
+//   (called "models") are added from the next step.
+// RELATED REQUIREMENT: Section 10: Database
+// ============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../server/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
