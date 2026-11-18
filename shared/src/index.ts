@@ -4,9 +4,12 @@
  * PURPOSE: The front door of the shared package: re-exports everything it offers.
  * USED BY: anything that writes: import { ROLES } from '@claimtrack/shared'
  * HOW IT WORKS (plain English): lists each shared file so other code needs
- *   only one import path. Zod schemas and status rules join in Stage 2/3.
+ *   only one import path. Zod validation schemas join in Stage 3.
  * RELATED REQUIREMENT: Section 3: one shared schema package for browser and API
  * ============================================================
  */
 
 export * from './roles';
+export * from './claimStatus';
+export * from './statusTransitions';
+export * from './auditActions';

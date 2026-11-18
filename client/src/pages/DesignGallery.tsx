@@ -18,7 +18,8 @@ import { Card } from '@/components/Card';
 import { Icon, type IconName } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { LogoMark } from '@/components/LogoMark';
-import { StatusPill, type ClaimStatus } from '@/components/StatusPill';
+import { CLAIM_STATUSES } from '@claimtrack/shared';
+import { StatusPill } from '@/components/StatusPill';
 import { useTheme } from '@/hooks/useTheme';
 import { fadeUp, stagger } from '@/motion.config';
 import FeedbackShowcase from '@/pages/FeedbackShowcase';
@@ -27,17 +28,7 @@ import { ApiStatus } from '@/components/ApiStatus';
 // ------------------------------------------------------------
 // SECTION 1: Sample data
 // ------------------------------------------------------------
-const ALL_STATUSES: ClaimStatus[] = [
-  'draft',
-  'submitted',
-  'underReview',
-  'infoRequested',
-  'assessment',
-  'approved',
-  'settled',
-  'declined',
-  'atRisk',
-];
+const ALL_STATUSES = CLAIM_STATUSES;
 const SAMPLE_ICONS: IconName[] = ['motor', 'document', 'shield', 'bell', 'clock', 'user'];
 
 // ------------------------------------------------------------

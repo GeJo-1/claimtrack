@@ -3,87 +3,47 @@
  * FILE: client/src/components/StatusPill.tsx
  * PURPOSE: A small rounded label that shows a claim's status.
  * USED BY: the claim lists, the queue table, claim detail pages, the dashboard.
- * HOW IT WORKS (plain English): 1) looks up the label, icon and colour for the
- *   status 2) draws a tinted pill with dark/light text for readability
- *   3) the icon and the word both carry the meaning, never colour alone.
+ * HOW IT WORKS (plain English): 1) takes a status from the SHARED package
+ *   2) looks up its icon and colour 3) takes the words from the shared labels
+ *   4) the icon and the word both carry the meaning, never colour alone.
+ *   If someone adds a new status to the shared list but forgets a style here,
+ *   the code will not compile, so nothing is left unstyled.
  * RELATED REQUIREMENT: Section 6.1: status colours consistent, never colour alone
- * NOTE: the status list will move to the shared package in Stage 2, so the
- *       client and server use one definition.
  * ============================================================
  */
 
+import { CLAIM_STATUS_LABELS, type ClaimStatus } from '@claimtrack/shared';
 import { cn } from '@/lib/cn';
 import { Icon, type IconName } from './Icon';
 
 // ------------------------------------------------------------
-// SECTION 1: Status definitions
-// What it does: for each status, the words, the icon and the colour classes.
-// Why: colour class names are written out in full so Tailwind can find them.
+// SECTION 1: Styles per status
+// What it does: icon and colour classes for each status.
+// Why: class names are written out in full so Tailwind can find them.
 // ------------------------------------------------------------
-export type ClaimStatus =
-  | 'draft'
-  | 'submitted'
-  | 'underReview'
-  | 'infoRequested'
-  | 'assessment'
-  | 'approved'
-  | 'settled'
-  | 'declined'
-  | 'atRisk';
-
-const STATUS_STYLE: Record<
-  ClaimStatus,
-  { label: string; icon: IconName; tint: string; iconColor: string }
-> = {
-  draft: { label: 'Draft', icon: 'pencil', tint: 'bg-ink/10', iconColor: 'text-ink' },
-  submitted: {
-    label: 'Submitted',
-    icon: 'send',
-    tint: 'bg-status-submitted/15',
-    iconColor: 'text-status-submitted',
-  },
-  underReview: {
-    label: 'Under review',
-    icon: 'search',
-    tint: 'bg-status-review/15',
-    iconColor: 'text-status-review',
-  },
-  infoRequested: {
-    label: 'Information requested',
-    icon: 'chat',
-    tint: 'bg-status-info/15',
-    iconColor: 'text-status-info',
-  },
-  assessment: {
-    label: 'Assessment',
+const STATUS_STYLE: Record<ClaimStatus, { icon: IconName; tint: string; iconColor: string }> = {
+  DRAFT: { icon: 'pencil', tint: 'bg-ink/10', iconColor: 'text-ink' },
+  SUBMITTED: { icon: 'send', tint: 'bg-status-submitted/15', iconColor: 'text-status-submitted' },
+  UNDER_REVIEW: { icon: 'search', tint: 'bg-status-review/15', iconColor: 'text-status-review' },
+  INFORMATION_REQUESTED: { icon: 'chat', tint: 'bg-status-info/15', iconColor: 'text-status-info' },
+  ASSESSMENT: {
     icon: 'clipboard',
     tint: 'bg-status-assessment/15',
     iconColor: 'text-status-assessment',
   },
-  approved: {
-    label: 'Approved',
-    icon: 'check',
-    tint: 'bg-status-settled/15',
-    iconColor: 'text-status-settled',
+  DECISION_PENDING: {
+    icon: 'clock',
+    tint: 'bg-status-assessment/15',
+    iconColor: 'text-status-assessment',
   },
-  settled: {
-    label: 'Settlement recorded',
+  APPROVED: { icon: 'check', tint: 'bg-status-settled/15', iconColor: 'text-status-settled' },
+  DECLINED: { icon: 'close', tint: 'bg-status-declined/15', iconColor: 'text-status-declined' },
+  SETTLEMENT_RECORDED: {
     icon: 'seal',
     tint: 'bg-status-settled/15',
     iconColor: 'text-status-settled',
   },
-  declined: {
-    label: 'Declined',
-    icon: 'close',
-    tint: 'bg-status-declined/15',
-    iconColor: 'text-status-declined',
-  },
-  atRisk: {
-    label: 'At risk',
-    icon: 'warning',
-    tint: 'bg-status-risk/15',
-    iconColor: 'text-status-risk',
-  },
+  CLOSED: { icon: 'shield', tint: 'bg-ink/10', iconColor: 'text-ink' },
 };
 
 // ------------------------------------------------------------
@@ -102,7 +62,7 @@ export function StatusPill({ status, className }: { status: ClaimStatus; classNa
       )}
     >
       <Icon name={style.icon} size={16} weight="duotone" className={style.iconColor} />
-      {style.label}
+      {CLAIM_STATUS_LABELS[status]}
     </span>
   );
 }

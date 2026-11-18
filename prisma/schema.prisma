@@ -2,10 +2,10 @@
 // FILE: prisma/schema.prisma
 // PURPOSE: The blueprint of the database: every table, column and relationship.
 // USED BY: Prisma, which turns it into SQL migrations and typed code for the API.
-// HOW IT WORKS (plain English): 1) "generator" says where to write the typed
-//   code (inside the server, in a git-ignored folder) 2) "datasource" says we
-//   use PostgreSQL (the address comes from prisma.config.ts) 3) the tables
-//   (called "models") are added from the next step.
+// HOW IT WORKS (plain English): 1) "generator" says where the typed code is
+//   written 2) "datasource" says we use PostgreSQL 3) "enum" blocks are fixed
+//   lists of allowed words 4) each "model" is one table; "@relation" lines
+//   connect tables; "@@index" lines make searches fast.
 // RELATED REQUIREMENT: Section 10: Database
 // ============================================================
 
@@ -16,4 +16,419 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ------------------------------------------------------------
+// SECTION 1: Enums (fixed lists of allowed values)
+// Role, ClaimStatus and AuditAction must match shared/src/*.ts exactly.
+// ------------------------------------------------------------
+enum Role {
+  CUSTOMER
+  CLAIMS_OFFICER
+  SUPERVISOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+enum ClaimStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  INFORMATION_REQUESTED
+  ASSESSMENT
+  DECISION_PENDING
+  APPROVED
+  DECLINED
+  SETTLEMENT_RECORDED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum InformationRequestStatus {
+  OPEN
+  RESPONDED
+  CANCELLED
+}
+
+enum DecisionRecommendation {
+  APPROVE
+  DECLINE
+}
+
+enum DecisionResolution {
+  APPROVED
+  DECLINED
+  SENT_BACK
+}
+
+enum ClaimEventType {
+  CREATED
+  SUBMITTED
+  STATUS_CHANGED
+  ASSIGNED
+  INFO_REQUESTED
+  INFO_RESPONDED
+  DOCUMENT_ADDED
+  RECOMMENDATION_RECORDED
+  DECISION_MADE
+  NOTE_ADDED
+}
+
+enum NotificationType {
+  STATUS_CHANGED
+  INFO_REQUESTED
+  DECISION_MADE
+  ASSIGNED
+  GENERAL
+}
+
+enum OutboxChannel {
+  EMAIL
+  SMS
+}
+
+enum AuditAction {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+  CLAIM_CREATED
+  CLAIM_SUBMITTED
+  DOCUMENT_UPLOADED
+  DOCUMENT_DOWNLOADED
+  STATUS_CHANGED
+  CLAIM_ASSIGNED
+  NOTE_ADDED
+  INFO_REQUESTED
+  INFO_RESPONDED
+  DECISION_RECOMMENDED
+  DECISION_CONFIRMED
+  USER_CREATED
+  USER_ROLE_CHANGED
+  USER_DEACTIVATED
+  USER_REACTIVATED
+  SETTINGS_CHANGED
+  PERMISSION_DENIED
+}
+
+// ------------------------------------------------------------
+// SECTION 2: People and sign-in
+// What it does: users of all four roles, the extra details only customers have,
+//               and the login sessions.
+// Why: emails are stored in lower case by the app so "A@x.com" and "a@x.com" are one person.
+// ------------------------------------------------------------
+model User {
+  id               String     @id @default(uuid())
+  email            String     @unique
+  passwordHash     String
+  role             Role
+  status           UserStatus @default(ACTIVE)
+  firstName        String
+  lastName         String
+  phone            String?
+  themePreference  String?
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  customerProfile      CustomerProfile?
+  sessions             Session[]
+  customerClaims       Claim[]              @relation("CustomerClaims")
+  officerClaims        Claim[]              @relation("OfficerClaims")
+  uploadedDocuments    ClaimDocument[]
+  informationRequests  InformationRequest[]
+  internalNotes        InternalNote[]
+  recommendedDecisions Decision[]           @relation("DecisionRecommender")
+  resolvedDecisions    Decision[]           @relation("DecisionResolver")
+  claimEvents          ClaimEvent[]
+  notifications        Notification[]
+  auditEntries         AuditLog[]
+
+  @@index([role, status])
+}
+
+model CustomerProfile {
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  address           String?
+  region            String?
+  consentAcceptedAt DateTime
+  consentVersion    String
+}
+
+model Session {
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfToken  String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ------------------------------------------------------------
+// SECTION 3: Claim types and their document checklists (configurable by the Admin)
+// ------------------------------------------------------------
+model ClaimType {
+  id          String  @id @default(uuid())
+  code        String  @unique
+  name        String
+  description String?
+  icon        String
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  requiredDocuments RequiredDocument[]
+  claims            Claim[]
+}
+
+model RequiredDocument {
+  id          String    @id @default(uuid())
+  claimTypeId String
+  claimType   ClaimType @relation(fields: [claimTypeId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  isRequired  Boolean   @default(true)
+  sortOrder   Int       @default(0)
+
+  documents ClaimDocument[]
+
+  @@unique([claimTypeId, name])
+}
+
+// ------------------------------------------------------------
+// SECTION 4: The claim itself
+// What it does: one row per claim, with its status, people and key dates.
+// Why: the NIC clock needs liabilityAdmittedAt and dischargeVoucherSignedAt;
+//      statusChangedAt makes "how long in this stage" cheap to ask.
+//      Incident fields are optional because drafts are saved half-finished.
+// ------------------------------------------------------------
+model Claim {
+  id                String      @id @default(uuid())
+  reference         String?     @unique
+  status            ClaimStatus @default(DRAFT)
+  priority          Priority    @default(NORMAL)
+  claimTypeId       String
+  claimType         ClaimType   @relation(fields: [claimTypeId], references: [id])
+  customerId        String
+  customer          User        @relation("CustomerClaims", fields: [customerId], references: [id])
+  assignedOfficerId String?
+  assignedOfficer   User?       @relation("OfficerClaims", fields: [assignedOfficerId], references: [id])
+
+  policyNumber        String?
+  incidentDate        DateTime? @db.Date
+  incidentLocation    String?
+  incidentDescription String?   @db.Text
+  vehicleRegistration String?
+  estimatedLossGhs    Decimal?  @db.Decimal(14, 2)
+  wizardStep          Int       @default(1)
+  consentAcceptedAt   DateTime?
+
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  submittedAt              DateTime?
+  statusChangedAt          DateTime  @default(now())
+  liabilityAdmittedAt      DateTime?
+  dischargeVoucherSignedAt DateTime?
+  settlementRecordedAt     DateTime?
+  closedAt                 DateTime?
+
+  documents           ClaimDocument[]
+  informationRequests InformationRequest[]
+  internalNotes       InternalNote[]
+  decisions           Decision[]
+  events              ClaimEvent[]
+  notifications       Notification[]
+
+  @@index([status])
+  @@index([assignedOfficerId])
+  @@index([customerId])
+  @@index([claimTypeId])
+  @@index([submittedAt])
+  @@index([status, assignedOfficerId])
+  @@index([policyNumber, incidentDate])
+}
+
+// ------------------------------------------------------------
+// SECTION 5: Documents, requests, notes and decisions
+// ------------------------------------------------------------
+model ClaimDocument {
+  id                   String              @id @default(uuid())
+  claimId              String
+  claim                Claim               @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  requiredDocumentId   String?
+  requiredDocument     RequiredDocument?   @relation(fields: [requiredDocumentId], references: [id], onDelete: SetNull)
+  informationRequestId String?
+  informationRequest   InformationRequest? @relation(fields: [informationRequestId], references: [id], onDelete: SetNull)
+  uploadedById         String
+  uploadedBy           User                @relation(fields: [uploadedById], references: [id])
+  originalName         String
+  storedName           String              @unique
+  mimeType             String
+  sizeBytes            Int
+  checksumSha256       String
+  createdAt            DateTime            @default(now())
+
+  @@index([claimId])
+}
+
+model InformationRequest {
+  id             String                   @id @default(uuid())
+  claimId        String
+  claim          Claim                    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  requestedById  String
+  requestedBy    User                     @relation(fields: [requestedById], references: [id])
+  message        String                   @db.Text
+  requestedItems String[]
+  replyByDate    DateTime?
+  status         InformationRequestStatus @default(OPEN)
+  response       String?                  @db.Text
+  respondedAt    DateTime?
+  createdAt      DateTime                 @default(now())
+
+  documents ClaimDocument[]
+
+  @@index([claimId, status])
+}
+
+model InternalNote {
+  id        String   @id @default(uuid())
+  claimId   String
+  claim     Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+model Decision {
+  id                   String                 @id @default(uuid())
+  claimId              String
+  claim                Claim                  @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  recommendation       DecisionRecommendation
+  recommendationReason String                 @db.Text
+  recommendedById      String
+  recommendedBy        User                   @relation("DecisionRecommender", fields: [recommendedById], references: [id])
+  recommendedAt        DateTime               @default(now())
+  resolution           DecisionResolution?
+  resolutionReason     String?                @db.Text
+  customerFacingReason String?                @db.Text
+  resolvedById         String?
+  resolvedBy           User?                  @relation("DecisionResolver", fields: [resolvedById], references: [id])
+  resolvedAt           DateTime?
+
+  @@index([claimId, resolvedAt])
+}
+
+// ------------------------------------------------------------
+// SECTION 6: Histories (the claim timeline and the audit trail)
+// ------------------------------------------------------------
+model ClaimEvent {
+  id                String         @id @default(uuid())
+  claimId           String
+  claim             Claim          @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  type              ClaimEventType
+  message           String
+  visibleToCustomer Boolean        @default(false)
+  fromStatus        ClaimStatus?
+  toStatus          ClaimStatus?
+  actorId           String?
+  actor             User?          @relation(fields: [actorId], references: [id])
+  createdAt         DateTime       @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+// Append-only. claimId and claimReference are plain copies (no foreign key) so
+// the record survives even if a draft claim is deleted. The next step adds a
+// database trigger that refuses any UPDATE or DELETE on this table.
+model AuditLog {
+  id             Int         @id @default(autoincrement())
+  createdAt      DateTime    @default(now())
+  action         AuditAction
+  actorId        String?
+  actor          User?       @relation(fields: [actorId], references: [id])
+  actorRole      Role?
+  actorLabel     String?
+  claimId        String?
+  claimReference String?
+  entityType     String?
+  entityId       String?
+  beforeValue    Json?
+  afterValue     Json?
+  detail         String?
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@index([claimId])
+  @@index([action, createdAt])
+}
+
+// ------------------------------------------------------------
+// SECTION 7: Notifications and the simulated outbox
+// What it does: the in-app bell list, and a log of "emails/SMS" that are
+//               only RECORDED here. Nothing is ever really sent.
+// ------------------------------------------------------------
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claimId   String?
+  claim     Claim?           @relation(fields: [claimId], references: [id], onDelete: SetNull)
+  type      NotificationType
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model OutboxMessage {
+  id        String        @id @default(uuid())
+  channel   OutboxChannel
+  toAddress String
+  subject   String?
+  body      String        @db.Text
+  userId    String?
+  claimId   String?
+  createdAt DateTime      @default(now())
+
+  @@index([createdAt])
+}
+
+// ------------------------------------------------------------
+// SECTION 8: Settings, holidays and the reference counter
+// ------------------------------------------------------------
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+model PublicHoliday {
+  id   String   @id @default(uuid())
+  date DateTime @unique @db.Date
+  name String
+}
+
+model ReferenceCounter {
+  year       Int @id
+  lastNumber Int @default(0)
 }
