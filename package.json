@@ -1,0 +1,8 @@
+{
+  "name": "claimtrack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ClaimTrack: a web-based insurance claims management and tracking system (prototype, synthetic data only).",
+  "workspaces": ["client", "server", "shared"],
+  "engines": { "node": ">=20" }
+}

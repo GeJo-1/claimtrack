@@ -1,0 +1,24 @@
+# Installed packages (re-created by "npm install")
+node_modules/
+
+# Build output
+dist/
+build/
+
+# SECRETS: never commit real environment files
+.env
+.env.*
+!.env.example
+
+# Uploaded claim documents (private, stored outside any public folder)
+server/storage/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Logs and operating-system clutter
+*.log
+.DS_Store
+Thumbs.db
