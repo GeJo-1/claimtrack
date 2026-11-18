@@ -9,13 +9,17 @@
  * ============================================================
  */
 
+import { ToastProvider } from '@/components/Toast';
 import DesignGallery from '@/pages/DesignGallery';
-
 // ------------------------------------------------------------
 // SECTION 1: The app
 // ------------------------------------------------------------
 
 /** Draws the whole website. */
 export default function App() {
-  return <DesignGallery />;
+  return (
+    <ToastProvider>
+      <DesignGallery />
+    </ToastProvider>
+  );
 }

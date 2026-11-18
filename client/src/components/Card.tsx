@@ -22,7 +22,7 @@ type Elevation = 'rest' | 'raised' | 'floating';
 
 const TONES: Record<Tone, string> = {
   solid: 'bg-card border border-line',
-  glass: 'bg-card/75 backdrop-blur-xl border border-line',
+  glass: 'bg-card/90 backdrop-blur-xl border border-line',
 };
 const ELEVATIONS: Record<Elevation, string> = {
   rest: 'shadow-rest',

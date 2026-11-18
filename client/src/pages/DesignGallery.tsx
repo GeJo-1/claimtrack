@@ -21,6 +21,7 @@ import { LogoMark } from '@/components/LogoMark';
 import { StatusPill, type ClaimStatus } from '@/components/StatusPill';
 import { useTheme } from '@/hooks/useTheme';
 import { fadeUp, stagger } from '@/motion.config';
+import FeedbackShowcase from '@/pages/FeedbackShowcase';
 
 // ------------------------------------------------------------
 // SECTION 1: Sample data
@@ -181,6 +182,10 @@ export default function DesignGallery() {
               </div>
             ))}
           </Card>
+        </Section>
+
+        <Section title="Feedback and states">
+          <FeedbackShowcase />
         </Section>
 
         <p className="mt-12 text-center text-sm text-ink/70">Prototype – synthetic data</p>
