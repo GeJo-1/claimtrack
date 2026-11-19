@@ -21,3 +21,7 @@ export * from './legal';
 export * from './permissions';
 export * from './schemas/claims';
 export * from './schemas/audit';
+export * from './claimTypes';
+export * from './claimReference';
+export * from './wizard';
+export * from './schemas/claimWizard';
