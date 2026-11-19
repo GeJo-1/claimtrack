@@ -18,3 +18,5 @@ export * from './errors';
 export * from './schemas/auth';
 export * from './http';
 export * from './legal';
+export * from './permissions';
+export * from './schemas/claims';
