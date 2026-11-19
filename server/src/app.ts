@@ -24,6 +24,7 @@ import { csrfProtection } from './middleware/csrf';
 import { apiLimiter, loginLimiter, registerLimiter } from './middleware/rateLimit';
 import { authRouter } from './routes/auth';
 import { claimsRouter } from './routes/claims';
+import { auditRouter } from './routes/audit';
 // ------------------------------------------------------------
 // SECTION 1: Create the app
 // What it does: assembles the middleware and routes in order.
@@ -53,6 +54,7 @@ export function createApp(): express.Express {
   app.use('/api', csrfProtection); // blocks forged requests (see middleware/csrf.ts)
   app.use('/api/auth', authRouter);
   app.use('/api/claims', claimsRouter);
+  app.use('/api/audit', auditRouter);
 
   // Health check: confirms the API is running. Contains no private data.
   app.get('/api/health', (_req: Request, res: Response) => {
