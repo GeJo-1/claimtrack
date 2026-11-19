@@ -11,7 +11,13 @@
  * ============================================================
  */
 
-import { loginSchema, type LoginInput, type SessionPayload } from '@claimtrack/shared';
+import {
+  loginSchema,
+  registerSchema,
+  type LoginInput,
+  type RegisterInput,
+  type SessionPayload,
+} from '@claimtrack/shared';
 import { Router } from 'express';
 import { writeAudit } from '../audit/writeAudit';
 import { clearSessionCookie, readSessionCookie, setSessionCookie } from '../auth/sessionCookie';
@@ -21,6 +27,7 @@ import { prisma } from '../db/prisma';
 import { unauthenticated } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { validateBody } from '../middleware/validate';
+import { registerCustomer } from '../auth/register';
 
 export const authRouter = Router();
 
@@ -39,6 +46,27 @@ authRouter.post(
     setSessionCookie(res, result.token, result.expiresAt);
     const body: SessionPayload = { user: result.user, csrfToken: result.csrfToken };
     res.json(body);
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 1b: Register (customers only)
+// ------------------------------------------------------------
+authRouter.post(
+  '/register',
+  validateBody(registerSchema),
+  asyncHandler(async (req, res) => {
+    const input = req.body as RegisterInput; // already checked and cleaned by validateBody
+    const requestId = typeof res.locals.requestId === 'string' ? res.locals.requestId : 'unknown';
+
+    const result = await registerCustomer(input, {
+      requestId,
+      previousToken: readSessionCookie(req),
+    });
+
+    setSessionCookie(res, result.token, result.expiresAt);
+    const body: SessionPayload = { user: result.user, csrfToken: result.csrfToken };
+    res.status(201).json(body);
   }),
 );
 

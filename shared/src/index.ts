@@ -17,3 +17,4 @@ export * from './slaRules';
 export * from './errors';
 export * from './schemas/auth';
 export * from './http';
+export * from './legal';
