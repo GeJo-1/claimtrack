@@ -13,6 +13,7 @@
 
 import type { CookieOptions, Response } from 'express';
 import { env } from '../config/env';
+import type { Request } from 'express';
 
 // ------------------------------------------------------------
 // SECTION 1: Name and options
@@ -39,4 +40,13 @@ export function setSessionCookie(res: Response, token: string, expiresAt: Date):
 /** Tells the browser to forget the ticket (same options are required to match the original). */
 export function clearSessionCookie(res: Response): void {
   res.clearCookie(SESSION_COOKIE_NAME, baseOptions);
+}
+
+// ------------------------------------------------------------
+// SECTION 3: Read
+// ------------------------------------------------------------
+/** Returns the ticket from the request's cookie, or undefined if there is none. */
+export function readSessionCookie(req: Request): string | undefined {
+  const value: unknown = req.cookies?.[SESSION_COOKIE_NAME];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
 }

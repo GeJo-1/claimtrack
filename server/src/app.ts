@@ -8,6 +8,8 @@
  *   lets us check the API is alive 4) unknown routes and crashes return a safe
  *   JSON message, never a stack trace.
  * RELATED REQUIREMENT: Section 8: Helmet headers; no raw errors shown
+ * 6) rate limiters slow down floods and password-guessing
+ * 7) /api/auth handles login, logout and "who am I"
  * ============================================================
  */
 
@@ -19,6 +21,8 @@ import { requestId } from './middleware/requestId';
 import cookieParser from 'cookie-parser';
 import { loadSession } from './middleware/session';
 import { csrfProtection } from './middleware/csrf';
+import { apiLimiter, loginLimiter, registerLimiter } from './middleware/rateLimit';
+import { authRouter } from './routes/auth';
 
 // ------------------------------------------------------------
 // SECTION 1: Create the app
@@ -32,6 +36,10 @@ export function createApp(): express.Express {
 
   app.use(helmet());
   app.use(requestId);
+  // Rate limits (see middleware/rateLimit.ts). They run first, before any real work is done.
+  app.use('/api', apiLimiter);
+  app.use('/api/auth/login', loginLimiter);
+  app.use('/api/auth/register', registerLimiter);
   app.use(express.json({ limit: '1mb' }));
 
   //who is calling? (runs before every route) ---
@@ -43,7 +51,7 @@ export function createApp(): express.Express {
   });
   app.use(loadSession);
   app.use('/api', csrfProtection); // blocks forged requests (see middleware/csrf.ts)
-  // --- end of new block ---
+  app.use('/api/auth', authRouter);
 
   // Health check: confirms the API is running. Contains no private data.
   app.get('/api/health', (_req: Request, res: Response) => {

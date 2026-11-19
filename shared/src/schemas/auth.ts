@@ -12,6 +12,7 @@
  */
 
 import { z } from 'zod';
+import type { Role } from '../roles';
 
 // ------------------------------------------------------------
 // SECTION 1: Password policy
@@ -113,3 +114,22 @@ export const registerSchema = z
     path: ['confirmPassword'],
   });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// ------------------------------------------------------------
+// SECTION 5: What the API returns about a signed-in person
+// What it does: the shape of the answer to login and "who am I".
+// Why: the website and the server share one definition. Note there is no password hash here.
+// ------------------------------------------------------------
+export type AuthUser = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+};
+
+export type SessionPayload = {
+  user: AuthUser;
+  /** The CSRF token the website must send on every action that changes data. */
+  csrfToken: string;
+};
