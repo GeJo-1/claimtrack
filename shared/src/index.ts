@@ -14,3 +14,5 @@ export * from './claimStatus';
 export * from './statusTransitions';
 export * from './auditActions';
 export * from './slaRules';
+export * from './errors';
+export * from './schemas/auth';

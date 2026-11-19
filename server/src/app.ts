@@ -11,9 +11,11 @@
  * ============================================================
  */
 
-import express, { type NextFunction, type Request, type Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { ROLES } from '@claimtrack/shared';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requestId } from './middleware/requestId';
 
 // ------------------------------------------------------------
 // SECTION 1: Create the app
@@ -26,6 +28,7 @@ export function createApp(): express.Express {
   const app = express();
 
   app.use(helmet());
+  app.use(requestId);
   app.use(express.json({ limit: '1mb' }));
 
   // Health check: confirms the API is running. Contains no private data.
@@ -38,22 +41,12 @@ export function createApp(): express.Express {
     });
   });
 
-  // Any other /api address does not exist
-  app.use('/api', (_req: Request, res: Response) => {
-    res
-      .status(404)
-      .json({ error: { code: 'NOT_FOUND', message: 'That API address does not exist.' } });
-  });
+  // Any other /api address does not exist: sends the standard JSON 404
+  app.use('/api', notFoundHandler);
 
-  // Last-resort error handler: logs only a short message, tells the user nothing technical.
-  // Express recognises error handlers by their four parameters, so "next" must stay.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    console.error('Unhandled error:', error instanceof Error ? error.message : 'unknown');
-    res
-      .status(500)
-      .json({ error: { code: 'SERVER_ERROR', message: 'Something went wrong on our side.' } });
-  });
+  // Last-resort error handler (registered LAST): turns every problem into the standard
+  // JSON error and logs real bugs privately with the request ID. See middleware/errorHandler.ts.
+  app.use(errorHandler);
 
   return app;
 }
