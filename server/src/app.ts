@@ -18,6 +18,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestId } from './middleware/requestId';
 import cookieParser from 'cookie-parser';
 import { loadSession } from './middleware/session';
+import { csrfProtection } from './middleware/csrf';
 
 // ------------------------------------------------------------
 // SECTION 1: Create the app
@@ -41,6 +42,7 @@ export function createApp(): express.Express {
     next();
   });
   app.use(loadSession);
+  app.use('/api', csrfProtection); // blocks forged requests (see middleware/csrf.ts)
   // --- end of new block ---
 
   // Health check: confirms the API is running. Contains no private data.
