@@ -27,6 +27,7 @@ import { claimsRouter } from './routes/claims';
 import { auditRouter } from './routes/audit';
 import { claimTypesRouter } from './routes/claimTypes';
 import { customerClaimsRouter } from './routes/customerClaims';
+import { documentsRouter } from './routes/documents';
 // ------------------------------------------------------------
 // SECTION 1: Create the app
 // What it does: assembles the middleware and routes in order.
@@ -57,6 +58,7 @@ export function createApp(): express.Express {
   app.use('/api/auth', authRouter);
   app.use('/api/claims', claimsRouter);
   app.use('/api/claims', customerClaimsRouter);
+  app.use('/api/claims', documentsRouter);
   app.use('/api/claim-types', claimTypesRouter);
   app.use('/api/audit', auditRouter);
 

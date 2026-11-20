@@ -28,6 +28,7 @@ export async function loadOwnClaim(req: Request, res: Response, id: string) {
     select: {
       id: true,
       status: true,
+      reference: true,
       wizardStep: true,
       policyNumber: true,
       incidentDate: true,

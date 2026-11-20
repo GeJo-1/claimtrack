@@ -25,3 +25,5 @@ export * from './claimTypes';
 export * from './claimReference';
 export * from './wizard';
 export * from './schemas/claimWizard';
+export * from './documents';
+export * from './schemas/documents';
