@@ -28,6 +28,8 @@ import { conflict, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { requirePermission, requireUser } from '../middleware/authorize';
 import { parseOrThrow, validateBody } from '../middleware/validate';
+import { MAX_OPEN_DRAFTS } from '@claimtrack/shared';
+import { deleteDraft } from '../claims/deleteDraft';
 
 export const customerClaimsRouter = Router();
 
@@ -44,6 +46,14 @@ customerClaimsRouter.post(
   asyncHandler(async (req, res) => {
     const { claimType: code } = req.body as StartClaimInput;
     const user = requireUser(req);
+    const openDrafts = await prisma.claim.count({
+      where: { customerId: user.id, status: 'DRAFT' },
+    });
+    if (openDrafts >= MAX_OPEN_DRAFTS) {
+      throw conflict(
+        `You already have ${MAX_OPEN_DRAFTS} unfinished claims. Please finish or delete one before starting another.`,
+      );
+    }
 
     const type = await prisma.claimType.findFirst({
       where: { code, isActive: true },
@@ -159,5 +169,21 @@ customerClaimsRouter.post(
       requestId: requestIdOf(res.locals),
     });
     res.json({ claim: submitted });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 5: Delete an unfinished claim
+// ------------------------------------------------------------
+customerClaimsRouter.delete(
+  '/:id',
+  requirePermission('claim:edit:own-draft'),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const { user, claim } = await loadOwnClaim(req, res, id);
+    if (claim.status !== 'DRAFT') throw conflict('Only unfinished claims can be deleted.');
+
+    await deleteDraft({ user, claim, requestId: requestIdOf(res.locals) });
+    res.status(204).end();
   }),
 );

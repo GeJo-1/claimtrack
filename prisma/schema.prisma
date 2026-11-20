@@ -117,6 +117,8 @@ enum AuditAction {
   USER_REACTIVATED
   SETTINGS_CHANGED
   PERMISSION_DENIED
+  DRAFT_DELETED
+  DOCUMENT_DELETED
 }
 
 // ------------------------------------------------------------

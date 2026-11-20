@@ -22,3 +22,9 @@ export const WIZARD_STEPS = [
 
 /** The last step whose answers are saved on the draft. */
 export const LAST_SAVED_STEP = 3;
+
+// ------------------------------------------------------------
+// SECTION: Limits on unfinished claims
+// ------------------------------------------------------------
+/** The most unfinished (draft) claims one customer may hold at the same time. */
+export const MAX_OPEN_DRAFTS = 5;

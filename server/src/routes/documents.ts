@@ -32,6 +32,7 @@ import { AppError, conflict, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { auditPermissionDenied, requirePermission, requireUser } from '../middleware/authorize';
 import { parseOrThrow } from '../middleware/validate';
+import { deleteDocument } from '../documents/deleteDocument';
 
 export const documentsRouter = Router();
 
@@ -213,5 +214,23 @@ documentsRouter.get(
         if (error && !res.headersSent) next(error);
       },
     );
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 6: Remove a document from a draft
+// ------------------------------------------------------------
+documentsRouter.delete(
+  '/:id/documents/:documentId',
+  requirePermission('document:upload:own'),
+  asyncHandler(async (req, res) => {
+    const { id, documentId } = parseOrThrow(claimDocumentParamsSchema, req.params);
+    const { user, claim } = await loadOwnClaim(req, res, id);
+    if (!UPLOAD_ALLOWED_STATUSES.includes(claim.status)) {
+      throw conflict('Documents can no longer be removed from this claim.');
+    }
+
+    await deleteDocument({ user, claim, documentId, requestId: requestIdOf(res.locals) });
+    res.status(204).end();
   }),
 );
