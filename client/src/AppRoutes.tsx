@@ -22,6 +22,8 @@ import NotFoundPage from '@/pages/NotFoundPage';
 import RegisterPage from '@/pages/RegisterPage';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import LandingPage from '@/pages/LandingPage';
+import ClaimWizardPage from '@/pages/ClaimWizardPage';
+import StartClaimPage from '@/pages/StartClaimPage';
 
 /** Draws the page that matches the current web address. */
 export function AppRoutes() {
@@ -45,10 +47,14 @@ export function AppRoutes() {
         <Route element={<AppShell />}>
           <Route element={<RequireRole roles={['CUSTOMER']} />}>
             <Route path="/claims" element={<CustomerHomePage />} />
+            <Route path="/claims/new" element={<StartClaimPage />} />
+            <Route path="/claims/:id/edit" element={<ClaimWizardPage />} />
           </Route>
+
           <Route element={<RequireRole roles={['CLAIMS_OFFICER', 'SUPERVISOR']} />}>
             <Route path="/staff" element={<StaffHomePage />} />
           </Route>
+
           <Route element={<RequireRole roles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminHomePage />} />
           </Route>

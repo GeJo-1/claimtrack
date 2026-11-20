@@ -20,8 +20,8 @@ import { Icon } from './Icon';
 // ------------------------------------------------------------
 interface InputProps extends ComponentPropsWithRef<'input'> {
   label: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
   /** Something placed inside the right edge, such as a show/hide-password button. */
   trailing?: ReactNode;
 }

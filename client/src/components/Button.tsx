@@ -24,7 +24,7 @@ type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'lg';
 
 const BASE =
-  'relative inline-flex select-none items-center justify-center overflow-hidden rounded-full font-semibold ' +
+  'relative inline-flex select-none items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-semibold ' +
   'transition-transform duration-150 enabled:active:scale-[0.98] ' +
   'disabled:cursor-not-allowed disabled:opacity-50 ' +
   'after:absolute after:inset-0 after:opacity-0 after:transition-opacity after:duration-150';

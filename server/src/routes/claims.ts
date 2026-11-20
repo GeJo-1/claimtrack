@@ -37,6 +37,7 @@ const CUSTOMER_LIST_SELECT = {
   createdAt: true,
   submittedAt: true,
   statusChangedAt: true,
+  claimType: { select: { code: true, name: true, icon: true } },
 } as const;
 
 const STAFF_LIST_SELECT = {
