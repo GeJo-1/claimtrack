@@ -32,7 +32,8 @@ import {
   TYPE_PROFILES,
 } from './claimData';
 import type { PlanOptions, PlanRow } from './claimPlan';
-import type { Rng } from './random';
+import { createRng, type Rng } from './random';
+import { makeSyntheticFile, type SeedFile } from './syntheticFiles';
 
 // ------------------------------------------------------------
 // SECTION 1: Constants and types
@@ -52,6 +53,8 @@ export type BuildContext = {
   supervisors: Person[];
   /** Planned reference numbers, by plan row index. */
   references: Map<number, string>;
+  /** Each claim type's checklist (in order), by type code. */
+  requiredDocs: Map<string, { id: string; name: string; isRequired: boolean }[]>;
   /** Claims already built (so a duplicate can copy an earlier one). */
   built: BuiltClaim[];
 };
@@ -64,6 +67,9 @@ export type BuiltClaim = {
   policyNumber: string | null;
   vehicle: string | null;
   incidentDate: Date | null;
+  documents: Prisma.ClaimDocumentCreateManyInput[];
+  /** The real files behind the documents; claims.ts writes them to private storage. */
+  files: SeedFile[];
 };
 
 type EventType =
@@ -75,7 +81,8 @@ type EventType =
   | 'INFO_RESPONDED'
   | 'RECOMMENDATION_RECORDED'
   | 'DECISION_MADE'
-  | 'NOTE_ADDED';
+  | 'NOTE_ADDED'
+  | 'DOCUMENT_ADDED';
 
 type EventDraft = {
   type: EventType;
@@ -316,6 +323,8 @@ export function buildClaim(row: PlanRow, index: number, ctx: BuildContext): Buil
   let openRequest: Prisma.InformationRequestUncheckedCreateWithoutClaimInput | undefined;
   let decision: Prisma.DecisionUncheckedCreateWithoutClaimInput | undefined;
 
+  const documents: Prisma.ClaimDocumentCreateManyInput[] = [];
+  const files: SeedFile[] = [];
   const addEvent = (event: EventDraft): void => void events.push(event);
   const addAudit = (
     action: AuditAction,
@@ -336,6 +345,70 @@ export function buildClaim(row: PlanRow, index: number, ctx: BuildContext): Buil
       beforeValue: extra.before,
       afterValue: extra.after,
       detail: extra.detail,
+    });
+  };
+
+  // ---- Documents: what the checklist asks for, and the helper that "uploads" one ----
+  // A separate random generator, so adding documents never changes the rest of the demo data.
+  const docRng = createRng(7000 + index);
+  const checklist = ctx.requiredDocs.get(row.type) ?? [];
+  const requiredItems = checklist.filter((item) => item.isRequired);
+  const optionalItems = checklist.filter((item) => !item.isRequired);
+  const wentThroughRequest = path.includes('INFORMATION_REQUESTED');
+  // The claim that was asked for more information was missing one document at first.
+  const missingAtFirst = wentThroughRequest ? requiredItems[requiredItems.length - 1] : undefined;
+  // A few brand-new submitted claims also lack one document (documents are optional at submission).
+  const stillMissing =
+    !wentThroughRequest &&
+    row.status === 'SUBMITTED' &&
+    requiredItems.length > 1 &&
+    docRng.chance(0.4)
+      ? requiredItems[requiredItems.length - 1]
+      : undefined;
+
+  const addDocument = (
+    item: { id: string; name: string } | undefined,
+    atMs: number,
+    informationRequestId?: string,
+  ): void => {
+    const file = makeSyntheticFile({
+      title: item?.name ?? 'Supporting photo',
+      claimLabel: reference ?? `DRAFT-${rowNumber}`,
+      sequence: documents.length + 1,
+    });
+    const documentId = randomUUID();
+    files.push({ storedName: file.storedName, buffer: file.buffer });
+    documents.push({
+      id: documentId,
+      claimId: id,
+      requiredDocumentId: item?.id ?? null,
+      informationRequestId: informationRequestId ?? null,
+      uploadedById: customer.id,
+      originalName: file.originalName,
+      storedName: file.storedName,
+      mimeType: file.mimeType,
+      sizeBytes: file.buffer.length,
+      checksumSha256: file.checksumSha256,
+      createdAt: new Date(atMs),
+    });
+    addEvent({
+      type: 'DOCUMENT_ADDED',
+      message: `You added a document: ${file.originalName}`,
+      visible: true,
+      actor: customer,
+      atMs,
+    });
+    audit.push({
+      createdAt: new Date(atMs),
+      action: 'DOCUMENT_UPLOADED',
+      actorId: customer.id,
+      actorRole: customer.role,
+      actorLabel: `${customer.first} ${customer.last}`,
+      claimId: id,
+      claimReference: reference,
+      entityType: 'ClaimDocument',
+      entityId: documentId,
+      detail: `Uploaded "${file.originalName}" (${file.mimeType}, ${file.buffer.length} bytes, sha256 ${file.checksumSha256.slice(0, 12)}…)`,
     });
   };
 
@@ -403,6 +476,7 @@ export function buildClaim(row: PlanRow, index: number, ctx: BuildContext): Buil
             openRequest.status = 'RESPONDED';
             openRequest.response = rng.pick(CUSTOMER_RESPONSES);
             openRequest.respondedAt = new Date(t);
+            if (missingAtFirst) addDocument(missingAtFirst, t - 5 * MINUTE, openRequest.id);
             openRequest = undefined;
           }
           addEvent({
@@ -600,6 +674,20 @@ export function buildClaim(row: PlanRow, index: number, ctx: BuildContext): Buil
       }
     }
   }
+  // ---- Documents the customer uploaded while preparing the claim ----
+  const uploadsEndAt = isDraft ? now : submittedAtMs;
+  const uploadAt = (): number =>
+    createdAtMs + docRng.float(0.2, 0.9) * (uploadsEndAt - createdAtMs);
+  if (isDraft) {
+    const first = requiredItems[0];
+    if ((opts.wizardStep ?? 1) >= 3 && first) addDocument(first, uploadAt());
+  } else {
+    for (const item of requiredItems) {
+      if (item === missingAtFirst || item === stillMissing) continue;
+      addDocument(item, uploadAt());
+    }
+    for (const item of optionalItems) if (docRng.chance(0.5)) addDocument(item, uploadAt());
+  }
 
   events.sort((a, b) => a.atMs - b.atMs);
 
@@ -712,5 +800,5 @@ export function buildClaim(row: PlanRow, index: number, ctx: BuildContext): Buil
     notifications: { create: notifications },
   };
 
-  return { claim, audit, outbox, customer, policyNumber, vehicle, incidentDate };
+  return { claim, audit, outbox, customer, policyNumber, vehicle, incidentDate, documents, files };
 }

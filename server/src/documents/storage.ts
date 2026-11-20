@@ -32,6 +32,17 @@ const STORED_NAME_PATTERN = /^[a-f0-9]{32}\.(pdf|jpg|png)$/;
 // ------------------------------------------------------------
 // SECTION 2: Save, find, remove
 // ------------------------------------------------------------
+
+/**
+ * SEED ONLY: saves a demo file under a name we choose (taken from its contents).
+ * The name must still match our strict pattern. Writing the same file twice is harmless.
+ */
+export async function saveSeedFile(storedName: string, buffer: Buffer): Promise<void> {
+  const target = storedFilePath(storedName);
+  await mkdir(UPLOAD_ROOT, { recursive: true });
+  await writeFile(target, buffer, { mode: 0o600 });
+}
+
 /** Takes the file's bytes and ending; saves it under a random name and returns that name. */
 export async function saveFile(buffer: Buffer, extension: string): Promise<string> {
   const storedName = `${randomBytes(16).toString('hex')}.${extension}`;

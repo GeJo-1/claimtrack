@@ -16,6 +16,7 @@ import type { Prisma, PrismaClient } from '../../server/src/generated/prisma/cli
 import { buildClaim, type AuditRow, type BuiltClaim, type Person } from './claimBuilder';
 import { CLAIM_PLAN } from './claimPlan';
 import { createRng } from './random';
+import { saveSeedFile } from '../../server/src/documents/storage';
 
 const DAY = 86_400_000;
 
@@ -41,7 +42,16 @@ export async function seedClaims(prisma: PrismaClient): Promise<number> {
     last: u.lastName,
     role: u.role,
   }));
-  const claimTypes = await prisma.claimType.findMany({ select: { id: true, code: true } });
+  const claimTypes = await prisma.claimType.findMany({
+    select: {
+      id: true,
+      code: true,
+      requiredDocuments: {
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, name: true, isRequired: true },
+      },
+    },
+  });
 
   const customers = people.filter((p) => p.role === 'CUSTOMER');
   const officers = people.filter((p) => p.role === 'CLAIMS_OFFICER');
@@ -72,6 +82,7 @@ export async function seedClaims(prisma: PrismaClient): Promise<number> {
     now,
     rng,
     typeIdByCode: new Map(claimTypes.map((t) => [t.code, t.id])),
+    requiredDocs: new Map(claimTypes.map((t) => [t.code, t.requiredDocuments])),
     customers,
     officers,
     supervisors,
@@ -93,10 +104,17 @@ export async function seedClaims(prisma: PrismaClient): Promise<number> {
     })),
   );
 
+  // ---- Write the demo files first (named after their contents, so re-running is harmless) ----
+  for (const item of built)
+    for (const file of item.files) await saveSeedFile(file.storedName, file.buffer);
+
   // ---- Save everything or nothing ----
   await prisma.$transaction(
     async (tx: Prisma.TransactionClient) => {
       for (const item of built) await tx.claim.create({ data: item.claim });
+
+      // Documents come after the claims (and their information requests) they point to.
+      await tx.claimDocument.createMany({ data: built.flatMap((item) => item.documents) });
 
       const audit = [...built.flatMap((item) => item.audit), ...loginAudit].sort(
         (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
