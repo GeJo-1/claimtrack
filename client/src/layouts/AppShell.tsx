@@ -1,0 +1,127 @@
+/**
+ * ============================================================
+ * FILE: client/src/layouts/AppShell.tsx
+ * PURPOSE: The frame around every signed-in page: header, navigation, sign-out.
+ * USED BY: client/src/AppRoutes.tsx
+ * HOW IT WORKS (plain English): 1) the navigation shows only the links for the person's role
+ *   2) a "skip to main content" link helps keyboard users 3) signing out tells the server (which
+ *   ends the session), then the guards send the person to the sign-in page. Later steps add
+ *   links to NAV_BY_ROLE as the pages are built.
+ * RELATED REQUIREMENT: Section 4 (roles); Goal 2 (accessibility)
+ * ============================================================
+ */
+
+import { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router';
+import { ROLE_LABELS, type Role } from '@claimtrack/shared';
+import { useAuth } from '@/auth/AuthContext';
+import { homeFor } from '@/auth/homeFor';
+import { brand } from '@/brand.config';
+import { Button } from '@/components/Button';
+import { Icon, type IconName } from '@/components/Icon';
+import { useToast } from '@/components/Toast';
+import { messageFor } from '@/lib/api';
+import { cn } from '@/lib/cn';
+
+// ------------------------------------------------------------
+// SECTION 1: Navigation by role
+// ------------------------------------------------------------
+type NavItem = { to: string; label: string; icon: IconName };
+
+const NAV_BY_ROLE: Record<Role, NavItem[]> = {
+  CUSTOMER: [{ to: '/claims', label: 'My claims', icon: 'clipboard' }],
+  CLAIMS_OFFICER: [{ to: '/staff', label: 'Claims workspace', icon: 'clipboard' }],
+  SUPERVISOR: [{ to: '/staff', label: 'Claims workspace', icon: 'clipboard' }],
+  ADMIN: [{ to: '/admin', label: 'Administration', icon: 'shield' }],
+};
+
+// ------------------------------------------------------------
+// SECTION 2: The shell
+// ------------------------------------------------------------
+
+/** Draws the header and the page below it. */
+export function AppShell() {
+  const { user, signOut } = useAuth();
+  const toast = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+  if (!user) return null; // the guards make sure this never happens
+
+  async function handleSignOut(): Promise<void> {
+    setSigningOut(true);
+    try {
+      await signOut();
+      toast.info('You have been signed out.');
+    } catch (error) {
+      toast.error(messageFor(error));
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:bg-card focus:px-4 focus:py-2 focus:shadow-floating"
+      >
+        Skip to main content
+      </a>
+
+      <header className="sticky top-0 z-40 border-b border-line bg-card/85 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <Link
+            to={homeFor(user.role)}
+            className="flex items-center gap-2 font-display text-h3 font-bold text-brand"
+          >
+            <Icon name="shield" size={26} weight="duotone" />
+            {brand.name}
+          </Link>
+
+          <nav
+            aria-label="Main"
+            className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1"
+          >
+            {NAV_BY_ROLE[user.role].map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold whitespace-nowrap',
+                    isActive ? 'bg-brand-solid/10 text-brand' : 'text-ink/80 hover:bg-ink/5',
+                  )
+                }
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden text-right text-sm leading-tight sm:block">
+              <p className="font-semibold">
+                {user.firstName} {user.lastName}
+              </p>
+              <p className="text-ink/70">{ROLE_LABELS[user.role]}</p>
+            </div>
+            <Button variant="secondary" icon="signOut" loading={signingOut} onClick={handleSignOut}>
+              Sign out
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6"
+      >
+        <Outlet />
+      </main>
+
+      <footer className="border-t border-line py-4 text-center text-sm text-ink/70">
+        Demonstration system. Synthetic data only.
+      </footer>
+    </div>
+  );
+}

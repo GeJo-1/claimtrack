@@ -29,11 +29,19 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   SealCheck,
+  SignOut,
   ShieldCheck,
   Sun,
   UserCircle,
   WarningCircle,
   XCircle,
+  Boat,
+  Detective,
+  Fire,
+  FirstAid,
+  Scales,
+  List,
+  X,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
@@ -61,10 +69,18 @@ const ICONS = {
   seal: SealCheck,
   send: PaperPlaneTilt,
   shield: ShieldCheck,
+  signOut: SignOut,
   spinner: CircleNotch,
   sun: Sun,
   user: UserCircle,
   warning: WarningCircle,
+  accident: FirstAid,
+  fire: Fire,
+  liability: Scales,
+  marine: Boat,
+  theft: Detective,
+  menu: List,
+  menuClose: X,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;
