@@ -28,3 +28,10 @@ export function formatGhs(amount: string | number): string {
   if (!Number.isFinite(value)) return '';
   return new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS' }).format(value);
 }
+
+/** Takes a size in bytes; returns "240 KB" or "1.3 MB". */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

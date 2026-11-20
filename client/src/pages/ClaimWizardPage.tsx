@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { useToast } from '@/components/Toast';
 import { PageFrame } from '@/claims/PageFrame';
 import { StepDetails } from '@/claims/StepDetails';
-import { StepFooter } from '@/claims/StepFooter';
+import { StepReview } from '@/claims/StepReview';
 import { StepIncident } from '@/claims/StepIncident';
 import { StepType } from '@/claims/StepType';
 import type { DraftClaim } from '@/claims/types';
@@ -135,15 +135,14 @@ function WizardEditor({ initial }: { initial: DraftClaim }) {
       />
     );
   } else {
-    // Temporary: Step 4.5b replaces this with documents, the review screen and Submit.
     body = (
-      <div>
-        <p className="text-ink/80">
-          Your answers are saved. In the next part of the build you will add your documents, review
-          everything and submit.
-        </p>
-        <StepFooter onBack={() => goTo(3)} nextLabel="Submit (coming next)" nextDisabled />
-      </div>
+      <StepReview
+        claim={claim}
+        typeCode={typeCode}
+        onBack={() => goTo(3)}
+        onGoTo={goTo}
+        onSubmitted={() => void navigate(`/claims/${claim.id}/submitted`)}
+      />
     );
   }
 

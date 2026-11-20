@@ -35,6 +35,7 @@ export type DraftClaim = {
   incidentDescription: string | null;
   vehicleRegistration: string | null;
   estimatedLossGhs: string | null;
+  submittedAt?: string | null;
   claimType: { code: string; name: string; icon: string | null };
 };
 
@@ -61,3 +62,13 @@ export interface StepProps {
 export interface DetailsStepProps extends StepProps {
   typeCode: ClaimTypeCode;
 }
+
+/** One uploaded document, as the document list shows it (the stored file name is never sent). */
+export type ClaimDocumentInfo = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  requiredDocumentId: string | null;
+  createdAt: string;
+};
