@@ -34,3 +34,10 @@ const VEHICLE_TYPES: readonly ClaimTypeCode[] = ['MOTOR_OWN_DAMAGE', 'MOTOR_THIR
 export function requiresVehicle(code: ClaimTypeCode): boolean {
   return VEHICLE_TYPES.includes(code);
 }
+// ------------------------------------------------------------
+// SECTION 3: Checking a code that came from outside
+// ------------------------------------------------------------
+/** True if the text is one of the known claim type codes. */
+export function isClaimTypeCode(value: string): value is ClaimTypeCode {
+  return (CLAIM_TYPE_CODES as readonly string[]).includes(value);
+}

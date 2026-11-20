@@ -18,6 +18,7 @@ import { AppError } from '../errors/AppError';
 import { hashPassword } from '../security/password';
 import type { LoginResult } from './login';
 import { createSession, revokeSessionByToken } from './sessions';
+import { isUniqueViolation } from '../db/errors';
 
 // ------------------------------------------------------------
 // SECTION 1: Helpers
@@ -25,16 +26,6 @@ import { createSession, revokeSessionByToken } from './sessions';
 const EMAIL_TAKEN = 'An account with this email already exists. Try signing in instead.';
 const emailTaken = (): AppError =>
   new AppError(409, 'CONFLICT', EMAIL_TAKEN, { email: [EMAIL_TAKEN] });
-
-/** True if the database refused a duplicate (two people registering the same email at once). */
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: unknown }).code === 'P2002'
-  );
-}
 
 // ------------------------------------------------------------
 // SECTION 2: Register a customer

@@ -1,0 +1,163 @@
+/**
+ * ============================================================
+ * FILE: server/src/routes/customerClaims.ts
+ * PURPOSE: What a customer does with their own claim: start it, fill in the wizard, submit it.
+ * USED BY: server/src/app.ts (mounted at /api/claims, next to the read-only routes).
+ * HOW IT WORKS (plain English): 1) the permission gate checks the ROLE 2) the claim is loaded only
+ *   if it belongs to the signed-in customer 3) answers are validated by the shared wizard rules
+ *   4) a step can only be saved while the claim is still a draft, and the draft is updated only
+ *   if it is STILL a draft at that instant (so a double click cannot cause harm).
+ * RELATED REQUIREMENT: Section 5.3 (claim submission wizard); Section 5.2 (ownership)
+ * ============================================================
+ */
+
+import {
+  claimIdParamsSchema,
+  detailsStepSchemaFor,
+  incidentStepSchema,
+  startClaimSchema,
+  submitClaimSchema,
+  type StartClaimInput,
+} from '@claimtrack/shared';
+import { Router } from 'express';
+import { actorFromUser, writeAudit } from '../audit/writeAudit';
+import { assertDraft, loadOwnClaim } from '../claims/ownClaim';
+import { submitClaim } from '../claims/submitClaim';
+import { prisma } from '../db/prisma';
+import { conflict, notFound } from '../errors/AppError';
+import { asyncHandler } from '../middleware/asyncHandler';
+import { requirePermission, requireUser } from '../middleware/authorize';
+import { parseOrThrow, validateBody } from '../middleware/validate';
+
+export const customerClaimsRouter = Router();
+
+const requestIdOf = (locals: Record<string, unknown>): string =>
+  typeof locals.requestId === 'string' ? locals.requestId : 'unknown';
+
+// ------------------------------------------------------------
+// SECTION 1: Step 1, start a draft
+// ------------------------------------------------------------
+customerClaimsRouter.post(
+  '/',
+  requirePermission('claim:create'),
+  validateBody(startClaimSchema),
+  asyncHandler(async (req, res) => {
+    const { claimType: code } = req.body as StartClaimInput;
+    const user = requireUser(req);
+
+    const type = await prisma.claimType.findFirst({
+      where: { code, isActive: true },
+      select: { id: true, code: true, name: true },
+    });
+    if (!type) throw notFound('That type of claim is not available.');
+
+    const claim = await prisma.$transaction(async (tx) => {
+      const created = await tx.claim.create({
+        data: { customerId: user.id, claimTypeId: type.id },
+        select: { id: true, status: true, wizardStep: true },
+      });
+      await tx.claimEvent.create({
+        data: {
+          claimId: created.id,
+          type: 'CREATED',
+          message: 'You started a new claim.',
+          visibleToCustomer: true,
+          actorId: user.id,
+        },
+      });
+      await writeAudit(tx, {
+        action: 'CLAIM_CREATED',
+        actor: actorFromUser(user),
+        claimId: created.id,
+        entityType: 'Claim',
+        entityId: created.id,
+        detail: `Draft claim started: ${type.name} (request ${requestIdOf(res.locals)})`,
+      });
+      return created;
+    });
+
+    res.status(201).json({ claim: { ...claim, claimType: { code: type.code, name: type.name } } });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2: Step 2, when and where
+// ------------------------------------------------------------
+customerClaimsRouter.put(
+  '/:id/incident',
+  requirePermission('claim:edit:own-draft'),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const { claim } = await loadOwnClaim(req, res, id);
+    assertDraft(claim.status);
+
+    const input = parseOrThrow(incidentStepSchema, req.body);
+    const wizardStep = Math.max(claim.wizardStep, 2);
+
+    const saved = await prisma.claim.updateMany({
+      where: { id, status: 'DRAFT' },
+      data: {
+        policyNumber: input.policyNumber,
+        incidentDate: new Date(`${input.incidentDate}T00:00:00.000Z`),
+        incidentLocation: input.incidentLocation,
+        wizardStep,
+      },
+    });
+    if (saved.count === 0)
+      throw conflict('This claim has already been submitted and can no longer be edited.');
+
+    res.json({ claim: { id, wizardStep } });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 3: Step 3, what happened
+// ------------------------------------------------------------
+customerClaimsRouter.put(
+  '/:id/details',
+  requirePermission('claim:edit:own-draft'),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const { claim, typeCode } = await loadOwnClaim(req, res, id);
+    assertDraft(claim.status);
+    if (claim.wizardStep < 2) throw conflict('Please complete "When and where" before this step.');
+
+    const input = parseOrThrow(detailsStepSchemaFor(typeCode), req.body); // the vehicle rule depends on the type
+    const wizardStep = Math.max(claim.wizardStep, 3);
+
+    const saved = await prisma.claim.updateMany({
+      where: { id, status: 'DRAFT' },
+      data: {
+        incidentDescription: input.incidentDescription,
+        estimatedLossGhs: input.estimatedLossGhs,
+        vehicleRegistration: input.vehicleRegistration,
+        wizardStep,
+      },
+    });
+    if (saved.count === 0)
+      throw conflict('This claim has already been submitted and can no longer be edited.');
+
+    res.json({ claim: { id, wizardStep } });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 4: Step 4, submit
+// ------------------------------------------------------------
+customerClaimsRouter.post(
+  '/:id/submit',
+  requirePermission('claim:edit:own-draft'),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    parseOrThrow(submitClaimSchema, req.body); // both tick-boxes must be ticked
+    const { user, claim, typeCode } = await loadOwnClaim(req, res, id);
+
+    const submitted = await submitClaim({
+      user,
+      claim,
+      typeCode,
+      requestId: requestIdOf(res.locals),
+    });
+    res.json({ claim: submitted });
+  }),
+);

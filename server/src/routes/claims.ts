@@ -52,6 +52,8 @@ const CUSTOMER_DETAIL_SELECT = {
   incidentLocation: true,
   incidentDescription: true,
   vehicleRegistration: true,
+  estimatedLossGhs: true,
+  claimType: { select: { code: true, name: true, icon: true } },
   // Only the timeline entries written for the customer to read.
   events: {
     where: { visibleToCustomer: true },
@@ -66,6 +68,7 @@ const STAFF_DETAIL_SELECT = {
   incidentLocation: true,
   incidentDescription: true,
   vehicleRegistration: true,
+  claimType: { select: { code: true, name: true, icon: true } },
   events: {
     orderBy: { createdAt: 'asc' },
     select: {

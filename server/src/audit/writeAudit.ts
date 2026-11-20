@@ -12,7 +12,7 @@
  * ============================================================
  */
 
-import type { AuditAction, Role } from '@claimtrack/shared';
+import type { AuditAction, AuthUser, Role } from '@claimtrack/shared';
 import type { Db } from '../db/prisma';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -56,4 +56,11 @@ export async function writeAudit(db: Db, entry: AuditEntry): Promise<void> {
       detail: entry.detail ?? null,
     },
   });
+}
+// ------------------------------------------------------------
+// SECTION 3: Who is acting?
+// ------------------------------------------------------------
+/** Builds the audit "who" from a signed-in user. */
+export function actorFromUser(user: AuthUser): AuditActor {
+  return { id: user.id, role: user.role, label: `${user.firstName} ${user.lastName}` };
 }
