@@ -16,7 +16,7 @@ import { Card } from '@/components/Card';
 import { formatDate, formatGhs } from '@/lib/format';
 import type { DraftClaim } from './types';
 
-function Row({ label, value }: { label: string; value: string }) {
+export function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-3 sm:gap-4">
       <dt className="font-semibold text-ink/70">{label}</dt>

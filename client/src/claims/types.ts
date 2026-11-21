@@ -46,6 +46,8 @@ export type ClaimListItem = {
   status: ClaimStatus;
   wizardStep: number;
   createdAt: string;
+  submittedAt?: string | null;
+  statusChangedAt?: string;
   claimType?: { code: string; name: string; icon: string | null };
 };
 
@@ -71,4 +73,32 @@ export type ClaimDocumentInfo = {
   sizeBytes: number;
   requiredDocumentId: string | null;
   createdAt: string;
+};
+
+export type ClaimEventKind =
+  | 'CREATED'
+  | 'SUBMITTED'
+  | 'STATUS_CHANGED'
+  | 'ASSIGNED'
+  | 'INFO_REQUESTED'
+  | 'INFO_RESPONDED'
+  | 'DOCUMENT_ADDED'
+  | 'RECOMMENDATION_RECORDED'
+  | 'DECISION_MADE'
+  | 'NOTE_ADDED';
+
+/** One line of a claim's timeline (the server sends only the ones meant for the customer). */
+export type ClaimEventInfo = {
+  type: ClaimEventKind;
+  message: string;
+  fromStatus: ClaimStatus | null;
+  toStatus: ClaimStatus | null;
+  createdAt: string;
+};
+
+/** A submitted claim as the claim page sees it. */
+export type ClaimDetail = DraftClaim & {
+  createdAt: string;
+  statusChangedAt: string;
+  events: ClaimEventInfo[];
 };

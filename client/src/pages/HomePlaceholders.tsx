@@ -24,11 +24,6 @@ type ClaimRow = {
   claimType?: { name: string };
 };
 
-const humanise = (status: string): string => {
-  const text = status.replaceAll('_', ' ').toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -58,46 +53,6 @@ function Problem({ message, onRetry }: { message: string; onRetry: () => void })
         Try again
       </Button>
     </div>
-  );
-}
-
-/** Customer home: their own claims. */
-export function CustomerHomePage() {
-  const { user } = useAuth();
-  const claims = useApiData<{ claims: ClaimRow[] }>('/claims');
-
-  return (
-    <Page title="My claims">
-      <p className="text-ink/70">
-        Welcome, {user?.firstName}. This is a temporary page; the full claims view comes next.
-      </p>
-      {claims.loading ? <Loading /> : null}
-      {claims.error ? <Problem message={claims.error.message} onRetry={claims.reload} /> : null}
-      {claims.data ? (
-        claims.data.claims.length === 0 ? (
-          <p>You have no claims yet.</p>
-        ) : (
-          <ul className="divide-y divide-line rounded-card border border-line bg-card shadow-rest">
-            {claims.data.claims.map((claim) => (
-              <li
-                key={claim.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-              >
-                <span>
-                  <span className="tabular font-mono font-semibold">
-                    {claim.reference ?? 'Unfinished draft'}
-                  </span>
-                  {claim.claimType ? (
-                    <span className="text-ink/70"> · {claim.claimType.name}</span>
-                  ) : null}
-                </span>
-                <span className="font-medium">{humanise(claim.status)}</span>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
-    </Page>
   );
 }
 

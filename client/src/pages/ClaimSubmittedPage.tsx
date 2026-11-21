@@ -152,7 +152,10 @@ function Celebration({ claim }: { claim: DraftClaim }) {
         </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton to="/claims" size="lg" icon="arrowRight">
+          <LinkButton to={`/claims/${claim.id}`} size="lg" icon="arrowRight">
+            Track this claim
+          </LinkButton>
+          <LinkButton to="/claims" size="lg" variant="secondary">
             View my claims
           </LinkButton>
           <LinkButton to="/claims/new" size="lg" variant="secondary">
