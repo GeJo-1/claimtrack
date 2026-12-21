@@ -10,6 +10,7 @@
  * RELATED REQUIREMENT: Section 8: Helmet headers; no raw errors shown
  * 6) rate limiters slow down floods and password-guessing
  * 7) /api/auth handles login, logout and "who am I"
+ * 8) /api/staff is the officers' and supervisors' work queue and claim workspace
  * ============================================================
  */
 
@@ -29,6 +30,7 @@ import { claimTypesRouter } from './routes/claimTypes';
 import { customerClaimsRouter } from './routes/customerClaims';
 import { documentsRouter } from './routes/documents';
 import { notificationsRouter } from './routes/notifications';
+import { staffRouter } from './routes/staff';
 // ------------------------------------------------------------
 // SECTION 1: Create the app
 // What it does: assembles the middleware and routes in order.
@@ -63,6 +65,7 @@ export function createApp(): express.Express {
   app.use('/api/claim-types', claimTypesRouter);
   app.use('/api/audit', auditRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/staff', staffRouter);
 
   // Health check: confirms the API is running. Contains no private data.
   app.get('/api/health', (_req: Request, res: Response) => {

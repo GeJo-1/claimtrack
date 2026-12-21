@@ -29,3 +29,4 @@ export * from './documents';
 export * from './schemas/documents';
 export * from './schemas/notifications';
 export * from './schemas/informationRequests';
+export * from './schemas/staff';
