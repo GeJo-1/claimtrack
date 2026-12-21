@@ -4,8 +4,9 @@
  * PURPOSE: Upload, list and download the documents of a claim.
  * USED BY: server/src/app.ts (mounted at /api/claims).
  * HOW IT WORKS (plain English): UPLOAD: the permission gate checks the role, the claim is loaded
- *   only if it belongs to the customer and is still a draft, and ONLY THEN is the file read
- *   (limited to 5 MB, one file). LIST and DOWNLOAD: the claim is looked up with the same
+ *   only if it belongs to the customer and is a draft (or is waiting for the customer's reply
+ *   to a request for information), and ONLY THEN is the file read (limited to 5 MB, one file).
+ *   In the second case the file must say which open request it answers. LIST and DOWNLOAD: the claim is looked up with the same
  *   visibility rule as everywhere else (customers see their own, staff see submitted claims);
  *   anything else is "not found" and is audited. Every download writes an audit entry.
  * RELATED REQUIREMENT: Section 5.3 (documents); Section 5.2 (ownership); Section 5.4 (audit)
@@ -39,8 +40,12 @@ export const documentsRouter = Router();
 const requestIdOf = (locals: Record<string, unknown>): string =>
   typeof locals.requestId === 'string' ? locals.requestId : 'unknown';
 
-/** Customers may add documents only while the claim is a draft (Step 4.6 adds "information requested"). */
-const UPLOAD_ALLOWED_STATUSES: readonly string[] = ['DRAFT'];
+/**
+ * Customers may add documents while the claim is a draft, or while it waits for their answer to a
+ * request for information. (uploadDocument.ts decides which request a file may be linked to, and
+ * deleteDocument.ts lets a customer remove only files from a draft or from the OPEN request.)
+ */
+const UPLOAD_ALLOWED_STATUSES: readonly string[] = ['DRAFT', 'INFORMATION_REQUESTED'];
 
 // ------------------------------------------------------------
 // SECTION 1: Receiving the file
@@ -120,9 +125,12 @@ documentsRouter.post(
       });
     }
 
-    const raw = (req.body as Record<string, unknown> | undefined)?.requiredDocumentId;
-    const { requiredDocumentId } = parseOrThrow(uploadFieldsSchema, {
-      requiredDocumentId: raw === '' ? undefined : raw,
+    // Form fields arrive as text; an empty field means "not given".
+    const fields = (req.body as Record<string, unknown> | undefined) ?? {};
+    const given = (value: unknown): unknown => (value === '' ? undefined : value);
+    const { requiredDocumentId, informationRequestId } = parseOrThrow(uploadFieldsSchema, {
+      requiredDocumentId: given(fields.requiredDocumentId),
+      informationRequestId: given(fields.informationRequestId),
     });
 
     const document = await uploadDocument({
@@ -131,6 +139,7 @@ documentsRouter.post(
       typeCode,
       file: { originalname: req.file.originalname, buffer: req.file.buffer },
       requiredDocumentId,
+      informationRequestId,
       requestId: requestIdOf(res.locals),
     });
     res.status(201).json({ document });
@@ -157,6 +166,7 @@ documentsRouter.get(
         mimeType: true,
         sizeBytes: true,
         requiredDocumentId: true,
+        informationRequestId: true,
         createdAt: true,
       },
     });
@@ -218,7 +228,7 @@ documentsRouter.get(
 );
 
 // ------------------------------------------------------------
-// SECTION 6: Remove a document from a draft
+// SECTION 6: Remove a document (from a draft, or from the open request for information)
 // ------------------------------------------------------------
 documentsRouter.delete(
   '/:id/documents/:documentId',

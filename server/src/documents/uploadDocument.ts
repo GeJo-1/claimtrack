@@ -3,7 +3,9 @@
  * FILE: server/src/documents/uploadDocument.ts
  * PURPOSE: Checks an uploaded file and, if it is safe, stores it and records it.
  * USED BY: the upload route.
- * HOW IT WORKS (plain English): 1) the claim must not already be full 2) we look inside the
+ * HOW IT WORKS (plain English): 0) a draft takes plain files; a claim waiting for the customer's
+ *   reply takes files ONLY for the request for information that is still open (and says which)
+ *   1) the claim must not already be full 2) we look inside the
  *   file to see what it really is, and refuse anything that is not a PDF, JPEG or PNG
  *   3) the file name must agree with the contents 4) a checklist item, if given, must belong
  *   to this claim's type 5) the file is saved under a random name 6) in ONE transaction we
@@ -37,6 +39,7 @@ export type UploadedDocument = {
   mimeType: string;
   sizeBytes: number;
   requiredDocumentId: string | null;
+  informationRequestId: string | null;
   createdAt: Date;
 };
 
@@ -50,9 +53,33 @@ export async function uploadDocument(input: {
   typeCode: ClaimTypeCode;
   file: { originalname: string; buffer: Buffer };
   requiredDocumentId: string | undefined;
+  /** The open request for information this file answers (needed when the claim is waiting for a reply). */
+  informationRequestId: string | undefined;
   requestId: string;
 }): Promise<UploadedDocument> {
-  const { user, claim, typeCode, file, requiredDocumentId, requestId } = input;
+  const { user, claim, typeCode, file, requiredDocumentId, informationRequestId, requestId } =
+    input;
+
+  // 0. What is this upload for? A draft takes plain files. A claim waiting for the customer takes
+  //    files only for its OPEN request. (If the reply is sent a split second later than this check,
+  //    the file simply stays on the claim; officers can see it either way.)
+  if (claim.status === 'INFORMATION_REQUESTED') {
+    if (!informationRequestId)
+      throw refuse(
+        'informationRequestId',
+        'Please add files from the request for information on your claim page.',
+      );
+    const open = await prisma.informationRequest.count({
+      where: { id: informationRequestId, claimId: claim.id, status: 'OPEN' },
+    });
+    if (open === 0)
+      throw refuse('informationRequestId', 'That request for information is no longer open.');
+  } else if (informationRequestId) {
+    throw refuse(
+      'informationRequestId',
+      'Files can be linked to a request for information only while one is open.',
+    );
+  }
 
   // 1. Is there room?
   const existing = await prisma.claimDocument.count({ where: { claimId: claim.id } });
@@ -98,6 +125,7 @@ export async function uploadDocument(input: {
         data: {
           claimId: claim.id,
           requiredDocumentId: requiredDocumentId ?? null,
+          informationRequestId: informationRequestId ?? null,
           uploadedById: user.id,
           originalName,
           storedName,
@@ -111,6 +139,7 @@ export async function uploadDocument(input: {
           mimeType: true,
           sizeBytes: true,
           requiredDocumentId: true,
+          informationRequestId: true,
           createdAt: true,
         },
       });

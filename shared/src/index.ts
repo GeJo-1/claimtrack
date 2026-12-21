@@ -28,3 +28,4 @@ export * from './schemas/claimWizard';
 export * from './documents';
 export * from './schemas/documents';
 export * from './schemas/notifications';
+export * from './schemas/informationRequests';

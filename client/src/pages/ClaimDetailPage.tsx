@@ -6,12 +6,14 @@
  * HOW IT WORKING (plain English): 1) loads the claim and its documents; a claim that is missing
  *   or belongs to someone else shows "not found" (the server never says which) 2) a claim that
  *   is still a draft is sent to the wizard 3) the tracker and two plain sentences answer "where
- *   is it, and what happens next?" 4) a claim waiting for the customer is flagged at the top
- *   5) the timeline lists everything that happened, newest first.
+ *   is it, and what happens next?" 4) a claim waiting for the customer shows the officer's request
+ *   and a reply box at the top (see InformationRequestPanel); after the reply the claim is
+ *   reloaded and the box disappears 5) the timeline lists everything that happened, newest first.
  * RELATED REQUIREMENT: Goal 1 (traceability); Section 5.2 (ownership); Goal 2 (accessibility)
  * ============================================================
  */
 
+import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import type { ClaimStatus } from '@claimtrack/shared';
 import { Card } from '@/components/Card';
@@ -21,6 +23,7 @@ import { LinkButton } from '@/components/LinkButton';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusPill } from '@/components/StatusPill';
 import { ClaimTimeline } from '@/claims/ClaimTimeline';
+import { InformationRequestPanel } from '@/claims/InformationRequestPanel';
 import { ClaimTracker } from '@/claims/ClaimTracker';
 import { Row } from '@/claims/ReviewAnswers';
 import { STATUS_EXPLAINER } from '@/claims/statusJourney';
@@ -35,6 +38,12 @@ export default function ClaimDetailPage() {
   const { id = '' } = useParams();
   const data = useApiData<{ claim: ClaimDetail }>(`/claims/${id}`);
   const docs = useApiData<{ documents: ClaimDocumentInfo[] }>(`/claims/${id}/documents`);
+
+  // While the file list reloads (after adding a file) the reply box keeps showing the last list,
+  // so it does not blink empty. (Setting state while drawing is allowed in this one-way pattern.)
+  const [knownFiles, setKnownFiles] = useState<ClaimDocumentInfo[]>([]);
+  const loadedFiles = docs.data?.documents;
+  if (loadedFiles !== undefined && loadedFiles !== knownFiles) setKnownFiles(loadedFiles);
 
   if (data.loading) {
     return (
@@ -72,6 +81,7 @@ export default function ClaimDetailPage() {
   if (claim.status === 'DRAFT') return <Navigate to={`/claims/${claim.id}/edit`} replace />;
 
   const explainer = STATUS_EXPLAINER[claim.status];
+  const openRequest = claim.informationRequests[0];
   const visited = claim.events.flatMap((event): ClaimStatus[] =>
     event.toStatus ? [event.toStatus] : [],
   );
@@ -115,19 +125,36 @@ export default function ClaimDetailPage() {
       </Card>
 
       {claim.status === 'INFORMATION_REQUESTED' ? (
-        <div
-          role="region"
-          aria-label="Action needed"
-          className="rounded-card border-2 border-accent-500 bg-accent-500/10 p-5"
-        >
-          <h2 className="flex items-center gap-2 text-h3">
-            <Icon name="chat" weight="duotone" />
-            Action needed
-          </h2>
-          <p className="mt-1">
-            An officer has asked you for more information, and your claim is waiting for your reply.
-          </p>
-        </div>
+        openRequest ? (
+          <InformationRequestPanel
+            claimId={claim.id}
+            request={openRequest}
+            documents={knownFiles.filter((file) => file.informationRequestId === openRequest.id)}
+            totalDocuments={knownFiles.length}
+            onFilesChanged={docs.reload}
+            onReplied={() => {
+              data.reload();
+              docs.reload();
+            }}
+          />
+        ) : (
+          // Should not happen (the status and an open request change together), but never leave the
+          // customer with a blank space if it does.
+          <div
+            role="region"
+            aria-label="Action needed"
+            className="rounded-card border-2 border-accent-500 bg-accent-500/10 p-4 sm:p-5"
+          >
+            <h2 className="flex items-center gap-2 text-h3">
+              <Icon name="chat" weight="duotone" />
+              Action needed
+            </h2>
+            <p className="mt-1">
+              Your claim is waiting for your reply, but we could not load the request just now.
+              Please try again in a moment.
+            </p>
+          </div>
+        )
       ) : null}
 
       <Card>
@@ -175,6 +202,11 @@ export default function ClaimDetailPage() {
                   <span className="min-w-0 wrap-break-word">
                     <span className="font-medium">{file.originalName}</span>
                     <span className="text-sm text-ink/70"> · {formatBytes(file.sizeBytes)}</span>
+                    {file.informationRequestId ? (
+                      <span className="ml-2 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink/70">
+                        Sent with a reply
+                      </span>
+                    ) : null}
                   </span>
                 </span>
                 <a

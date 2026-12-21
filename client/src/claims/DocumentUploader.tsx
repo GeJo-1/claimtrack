@@ -2,13 +2,15 @@
  * ============================================================
  * FILE: client/src/claims/DocumentUploader.tsx
  * PURPOSE: The document checklist with an upload button for each item, plus "other files".
- * USED BY: client/src/claims/StepReview.tsx
+ * USED BY: client/src/claims/StepReview.tsx (the checklist), and
+ *   client/src/claims/InformationRequestPanel.tsx (files for a reply, with no checklist)
  * HOW IT WORKS (plain English): 1) one card per checklist item shows the files added for it,
  *   or "Not added yet" 2) "Add file" opens the device's file picker (a phone offers the camera
  *   and gallery) 3) the file is checked on this device first (type, size), then sent to the
  *   server, which checks it again by looking INSIDE the file 4) a file can be downloaded again
- *   or removed while the claim is still a draft 5) results are announced politely for screen
- *   readers. The server's limits (5 MB, 15 files, PDF/JPG/PNG) are read from the shared package.
+ *   or removed while the claim is still a draft (or, for a reply, while that request is open)
+ *   5) results are announced politely for screen readers 6) when "informationRequestId" is given,
+ *   every file is sent as part of that request for information. The server's limits (5 MB, 15 files, PDF/JPG/PNG) are read from the shared package.
  * RELATED REQUIREMENT: Section 5.3 (document upload and checklist); Section 5.1 (secure files)
  * ============================================================
  */
@@ -141,6 +143,12 @@ interface DocumentUploaderProps {
   documents: ClaimDocumentInfo[];
   /** Called after an upload or removal, so the list can be loaded again. */
   onChanged: () => void;
+  /** When given, every file is sent as part of this request for information. */
+  informationRequestId?: string | undefined;
+  /** How many documents the WHOLE claim holds, for the file limit (defaults to the files shown). */
+  totalCount?: number | undefined;
+  /** The title of the card for files that belong to no checklist item. */
+  otherTitle?: string | undefined;
 }
 
 /** Draws the checklist and the "other files" card. */
@@ -149,6 +157,9 @@ export function DocumentUploader({
   checklist,
   documents,
   onChanged,
+  informationRequestId,
+  totalCount,
+  otherTitle = 'Other supporting files',
 }: DocumentUploaderProps) {
   const toast = useToast();
   const picker = useRef<HTMLInputElement>(null);
@@ -157,7 +168,7 @@ export function DocumentUploader({
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
 
-  const full = documents.length >= MAX_DOCUMENTS_PER_CLAIM;
+  const full = (totalCount ?? documents.length) >= MAX_DOCUMENTS_PER_CLAIM;
   const checklistIds = new Set(checklist.map((item) => item.id));
   const extras = documents.filter(
     (file) => file.requiredDocumentId === null || !checklistIds.has(file.requiredDocumentId),
@@ -187,6 +198,7 @@ export function DocumentUploader({
       const form = new FormData();
       form.append('file', file);
       if (requiredDocumentId) form.append('requiredDocumentId', requiredDocumentId);
+      if (informationRequestId) form.append('informationRequestId', informationRequestId);
       await api.post(`/claims/${claimId}/documents`, form);
       setNotice(`Added ${file.name}.`);
       onChanged();
@@ -231,7 +243,7 @@ export function DocumentUploader({
           />
         ))}
         <DocumentGroup
-          title="Other supporting files"
+          title={otherTitle}
           files={extras}
           claimId={claimId}
           busy={busyKey === 'other'}

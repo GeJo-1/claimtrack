@@ -1,12 +1,15 @@
 /**
  * ============================================================
  * FILE: server/src/routes/customerClaims.ts
- * PURPOSE: What a customer does with their own claim: start it, fill in the wizard, submit it.
+ * PURPOSE: What a customer does with their own claim: start it, fill in the wizard, submit it,
+ *   delete an unfinished one, and answer an officer's request for more information.
  * USED BY: server/src/app.ts (mounted at /api/claims, next to the read-only routes).
  * HOW IT WORKS (plain English): 1) the permission gate checks the ROLE 2) the claim is loaded only
  *   if it belongs to the signed-in customer 3) answers are validated by the shared wizard rules
  *   4) a step can only be saved while the claim is still a draft, and the draft is updated only
- *   if it is STILL a draft at that instant (so a double click cannot cause harm).
+ *   if it is STILL a draft at that instant (so a double click cannot cause harm) 5) a reply to a
+ *   request for information is accepted only while that request is open, and moves the claim
+ *   back to review (see claims/respondToInformationRequest.ts).
  * RELATED REQUIREMENT: Section 5.3 (claim submission wizard); Section 5.2 (ownership)
  * ============================================================
  */
@@ -15,6 +18,8 @@ import {
   claimIdParamsSchema,
   detailsStepSchemaFor,
   incidentStepSchema,
+  infoRequestParamsSchema,
+  respondToInformationRequestSchema,
   startClaimSchema,
   submitClaimSchema,
   type StartClaimInput,
@@ -22,6 +27,7 @@ import {
 import { Router } from 'express';
 import { actorFromUser, writeAudit } from '../audit/writeAudit';
 import { assertDraft, loadOwnClaim } from '../claims/ownClaim';
+import { respondToInformationRequest } from '../claims/respondToInformationRequest';
 import { submitClaim } from '../claims/submitClaim';
 import { prisma } from '../db/prisma';
 import { conflict, notFound } from '../errors/AppError';
@@ -185,5 +191,30 @@ customerClaimsRouter.delete(
 
     await deleteDraft({ user, claim, requestId: requestIdOf(res.locals) });
     res.status(204).end();
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 6: Answer a request for information
+// What it does: the customer's reply to "please send us more". The claim must be theirs, the
+//   request must belong to that claim and still be open. Files for the reply are uploaded
+//   BEFORE this call (see routes/documents.ts), each linked to the request.
+// ------------------------------------------------------------
+customerClaimsRouter.post(
+  '/:id/information-requests/:informationRequestId/respond',
+  requirePermission('info:respond'),
+  asyncHandler(async (req, res) => {
+    const { id, informationRequestId } = parseOrThrow(infoRequestParamsSchema, req.params);
+    const { response } = parseOrThrow(respondToInformationRequestSchema, req.body);
+    const { user, claim } = await loadOwnClaim(req, res, id);
+
+    const result = await respondToInformationRequest({
+      user,
+      claim,
+      informationRequestId,
+      response,
+      requestId: requestIdOf(res.locals),
+    });
+    res.json({ claim: result });
   }),
 );

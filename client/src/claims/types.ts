@@ -72,6 +72,8 @@ export type ClaimDocumentInfo = {
   mimeType: string;
   sizeBytes: number;
   requiredDocumentId: string | null;
+  /** The request for information this file was sent for (absent or null for ordinary files). */
+  informationRequestId?: string | null;
   createdAt: string;
 };
 
@@ -96,9 +98,20 @@ export type ClaimEventInfo = {
   createdAt: string;
 };
 
+/** An officer's request for more information that the customer has not answered yet. */
+export type OpenInformationRequest = {
+  id: string;
+  message: string;
+  requestedItems: string[];
+  replyByDate: string | null;
+  createdAt: string;
+};
+
 /** A submitted claim as the claim page sees it. */
 export type ClaimDetail = DraftClaim & {
   createdAt: string;
   statusChangedAt: string;
   events: ClaimEventInfo[];
+  /** The request waiting for an answer (the server sends at most one). */
+  informationRequests: OpenInformationRequest[];
 };

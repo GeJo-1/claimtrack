@@ -6,7 +6,8 @@
  * HOW IT WORKS (plain English): 1) the permission gate decides if your ROLE may use claims at all
  *   2) the ownership filter decides which claims you may see 3) a claim you may not see answers
  *   "not found" (it does not even confirm the claim exists) and the attempt is audited
- *   4) customers receive fewer fields than staff, and only the timeline events meant for them.
+ *   4) customers receive fewer fields than staff, only the timeline events meant for them, and
+ *   the request for information they still have to answer (never who asked).
  *   More claim routes (create, update, status changes) arrive in later steps.
  * RELATED REQUIREMENT: Section 5.2 (permissions, ownership); Section 5.4 (audit of denied access)
  * ============================================================
@@ -60,6 +61,14 @@ const CUSTOMER_DETAIL_SELECT = {
     where: { visibleToCustomer: true },
     orderBy: { createdAt: 'asc' },
     select: { type: true, message: true, fromStatus: true, toStatus: true, createdAt: true },
+  },
+  // The request for information still waiting for an answer (at most one is shown). The officer's
+  // name is never selected, so it can never be sent.
+  informationRequests: {
+    where: { status: 'OPEN' },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: { id: true, message: true, requestedItems: true, replyByDate: true, createdAt: true },
   },
 } as const;
 
