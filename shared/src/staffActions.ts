@@ -11,7 +11,8 @@
  *   and "Declined" (a decision needs a recommendation and a reason); a claim waiting for a
  *   decision offers nothing here at all 3) taking a claim is possible
  *   only when it is open and nobody has it yet 4) adding an internal note is open to every
- *   staff member. The server ALWAYS repeats these checks; the screen only uses this to hide buttons.
+ *   staff member 5) recommending a decision is possible during assessment, and only a supervisor
+ *   can give the final answer. The server ALWAYS repeats these checks; the screen only uses this to hide buttons.
  * RELATED REQUIREMENT: Section 5.3 (status control shows valid next states only); Section 7F
  *   (officers can never finalise a decision alone)
  * ============================================================
@@ -53,6 +54,10 @@ export type StaffActions = {
   nextStatuses: ClaimStatus[];
   canRequestInformation: boolean;
   canAddNote: boolean;
+  /** An officer may recommend a decision (the claim is in assessment). */
+  canRecommend: boolean;
+  /** A supervisor may give the final answer (the claim waits for a decision). */
+  canResolveDecision: boolean;
 };
 
 /** Takes the person's role and id and the claim's status and handler; returns what they may do. */
@@ -81,5 +86,9 @@ export function staffActionsFor(input: StaffActionInput): StaffActions {
     canRequestInformation:
       canWork && can(role, 'info:request') && canTransition(status, 'INFORMATION_REQUESTED', role),
     canAddNote: can(role, 'note:add'),
+    canRecommend:
+      canWork && can(role, 'decision:recommend') && canTransition(status, 'DECISION_PENDING', role),
+    // Only a supervisor can give the final answer, and officers can never do it alone.
+    canResolveDecision: can(role, 'decision:resolve') && status === 'DECISION_PENDING',
   };
 }

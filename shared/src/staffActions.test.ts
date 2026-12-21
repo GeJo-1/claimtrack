@@ -64,6 +64,24 @@ describe('staffActionsFor', () => {
     expect(actions.nextStatuses).toEqual([]);
   });
 
+  it('lets the handling officer recommend during assessment, but never decide', () => {
+    const officer = (status: 'ASSESSMENT' | 'UNDER_REVIEW' | 'DECISION_PENDING') =>
+      staffActionsFor({ role: 'CLAIMS_OFFICER', userId: ME, status, assignedOfficerId: ME });
+    expect(officer('ASSESSMENT').canRecommend).toBe(true);
+    expect(officer('UNDER_REVIEW').canRecommend).toBe(false);
+    expect(officer('DECISION_PENDING').canRecommend).toBe(false);
+    for (const status of ['ASSESSMENT', 'DECISION_PENDING'] as const)
+      expect(officer(status).canResolveDecision).toBe(false);
+  });
+
+  it('lets a supervisor give the final answer only while a decision is waiting', () => {
+    const supervisor = (status: 'ASSESSMENT' | 'DECISION_PENDING' | 'APPROVED') =>
+      staffActionsFor({ role: 'SUPERVISOR', userId: 'sup-1', status, assignedOfficerId: ME });
+    expect(supervisor('DECISION_PENDING').canResolveDecision).toBe(true);
+    expect(supervisor('ASSESSMENT').canResolveDecision).toBe(false);
+    expect(supervisor('APPROVED').canResolveDecision).toBe(false);
+  });
+
   it('lets an officer withdraw an information request (back to review)', () => {
     const actions = staffActionsFor({
       role: 'CLAIMS_OFFICER',
@@ -135,6 +153,8 @@ describe('staffActionsFor', () => {
         nextStatuses: [],
         canRequestInformation: false,
         canAddNote: false,
+        canRecommend: false,
+        canResolveDecision: false,
       });
     }
   });

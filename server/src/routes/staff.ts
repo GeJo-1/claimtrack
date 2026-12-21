@@ -14,7 +14,8 @@
  *   officer claim an unassigned claim; "assign" lets a supervisor hand a claim to anyone suitable
  *   5) the officer handling a claim (or a supervisor) can change its status, ask the customer
  *   for more information and add internal notes; every one of those writes an audit entry
- *   6) unfinished drafts never appear anywhere in this file.
+ *   6) an officer RECOMMENDS a decision with a reason; only a supervisor can give the final answer
+ *   (approve, decline or send back) 7) unfinished drafts never appear anywhere in this file.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
@@ -26,14 +27,18 @@ import {
   changeStatusSchema,
   claimIdParamsSchema,
   OPEN_STATUSES,
+  recommendDecisionSchema,
   requestInformationSchema,
+  resolveDecisionSchema,
   staffActionsFor,
   staffQueueQuerySchema,
   type AddNoteInput,
   type AssignClaimInput,
   type AuthUser,
   type ChangeStatusInput,
+  type RecommendDecisionInput,
   type RequestInformationInput,
+  type ResolveDecisionInput,
 } from '@claimtrack/shared';
 import { Router, type Response } from 'express';
 import { claimScope } from '../auth/claimAccess';
@@ -48,7 +53,9 @@ import { changeStatus } from '../staff/changeStatus';
 import { buildChecklist } from '../staff/checklist';
 import { loadStaffClaim } from '../staff/loadStaffClaim';
 import { buildQueueOrderBy, buildQueueWhere } from '../staff/queueQuery';
+import { recommendDecision } from '../staff/recommendDecision';
 import { requestInformation } from '../staff/requestInformation';
+import { resolveDecision } from '../staff/resolveDecision';
 
 export const staffRouter = Router();
 
@@ -424,5 +431,56 @@ staffRouter.post(
     const { user, claim } = await loadStaffClaim(req, res, id);
     const note = await addNote({ user, claim, body, requestId: requestIdOf(res.locals) });
     res.status(201).json({ note });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 9: An officer recommends a decision
+// What it does: records "approve" or "decline" with a reason and sends the claim to a supervisor.
+// Why: an officer can never finalise a decision alone.
+// ------------------------------------------------------------
+staffRouter.post(
+  '/claims/:id/decisions',
+  requirePermission('decision:recommend'),
+  validateBody(recommendDecisionSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const recommendation = req.body as RecommendDecisionInput;
+    const { user, claim } = await loadStaffClaim(req, res, id);
+    try {
+      const result = await recommendDecision({
+        user,
+        claim,
+        recommendation,
+        requestId: requestIdOf(res.locals),
+      });
+      res.status(201).json({ claim: result });
+    } catch (error) {
+      await auditRefusal(user, res, error, id, 'Recommendation');
+      throw error;
+    }
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 10: A supervisor gives the final answer
+// What it does: approves, declines or sends the claim back, with a reason.
+// Why: this is the only route that can make a claim Approved or Declined.
+// ------------------------------------------------------------
+staffRouter.post(
+  '/claims/:id/decisions/resolve',
+  requirePermission('decision:resolve'),
+  validateBody(resolveDecisionSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const answer = req.body as ResolveDecisionInput;
+    const { user, claim } = await loadStaffClaim(req, res, id);
+    const result = await resolveDecision({
+      user,
+      claim,
+      answer,
+      requestId: requestIdOf(res.locals),
+    });
+    res.json({ claim: result });
   }),
 );

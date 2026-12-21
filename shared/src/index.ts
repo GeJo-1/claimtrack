@@ -31,4 +31,5 @@ export * from './schemas/notifications';
 export * from './schemas/informationRequests';
 export * from './schemas/staff';
 export * from './schemas/staffWork';
+export * from './schemas/decisions';
 export * from './staffActions';
