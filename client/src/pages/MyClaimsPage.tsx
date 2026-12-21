@@ -70,11 +70,11 @@ function ClaimCard({ claim }: { claim: ClaimListItem }) {
           weight="duotone"
           className="shrink-0 text-brand"
         />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           {/* The link's invisible overlay makes the whole card clickable. */}
           <Link
             to={to}
-            className="tabular font-mono text-lg font-semibold outline-none after:absolute after:inset-0"
+            className="tabular break-all font-mono text-lg font-semibold outline-none after:absolute after:inset-0"
           >
             {claim.reference ?? 'Unfinished draft'}
           </Link>
@@ -127,7 +127,7 @@ export default function MyClaimsPage() {
           <h1 className="text-h1">My claims</h1>
           {user ? <p className="mt-1 text-ink/70">Welcome back, {user.firstName}.</p> : null}
         </div>
-        <LinkButton to="/claims/new" size="lg" icon="arrowRight">
+        <LinkButton to="/claims/new" size="lg" icon="arrowRight" className="w-full sm:w-auto">
           Start a claim
         </LinkButton>
       </div>

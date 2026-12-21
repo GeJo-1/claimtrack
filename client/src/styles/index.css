@@ -147,6 +147,43 @@
 }
 
 /* ------------------------------------------------------------
+   SECTION 4B: Responsive safety rules
+   What it does: stops any one wide item from stretching a page sideways.
+   Why: grids and fieldsets refuse to shrink below their content by default, so a long word
+        or a big canvas could push the whole page wider than a phone screen.
+   ------------------------------------------------------------ */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    /* A safety net only: "clip" hides stray overflow without breaking the sticky header. */
+    overflow-x: clip;
+    /* Long references, e-mail addresses and file names wrap instead of overflowing. */
+    overflow-wrap: break-word;
+    /* Keeps content clear of the iPhone notch when the phone is turned sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* Every child of a grid may shrink below its content (utility classes still override this). */
+  .grid > * {
+    min-width: 0;
+  }
+  fieldset {
+    min-width: 0;
+  }
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+  input[type='date'] {
+    min-width: 0;
+  }
+}
+
+/* ------------------------------------------------------------
    SECTION 5: Signature surfaces
    What it does: the soft teal/amber mesh and a faint grain.
    Why: gives auth/landing pages depth. Staff screens will skip these.

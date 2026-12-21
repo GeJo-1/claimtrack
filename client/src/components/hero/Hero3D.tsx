@@ -64,7 +64,7 @@ export function Hero3D() {
   return (
     <div
       ref={frame}
-      className="relative aspect-[4/3] w-full overflow-hidden rounded-hero border border-line bg-card/50 shadow-raised backdrop-blur-sm"
+      className="relative aspect-[5/4] w-full overflow-hidden rounded-hero border border-line bg-card/50 shadow-raised backdrop-blur-sm sm:aspect-[4/3]"
     >
       <ThreadIllustration
         className={cn(
@@ -96,10 +96,10 @@ export function Hero3D() {
       {/* An example only: this shows what a customer will see, with a made-up reference. */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-card border border-line bg-card/90 px-4 py-3 text-sm shadow-raised sm:right-auto"
+        className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card border border-line bg-card/90 px-4 py-3 text-sm shadow-raised sm:right-auto"
       >
         <span>
-          <span className="tabular font-mono font-semibold">CLM-2026-000042</span>
+          <span className="tabular whitespace-nowrap font-mono font-semibold">CLM-2026-000042</span>
           <span className="text-ink/70"> · Example</span>
         </span>
         <span className="flex items-center gap-1.5 font-medium">

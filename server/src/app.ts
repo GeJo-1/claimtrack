@@ -28,6 +28,7 @@ import { auditRouter } from './routes/audit';
 import { claimTypesRouter } from './routes/claimTypes';
 import { customerClaimsRouter } from './routes/customerClaims';
 import { documentsRouter } from './routes/documents';
+import { notificationsRouter } from './routes/notifications';
 // ------------------------------------------------------------
 // SECTION 1: Create the app
 // What it does: assembles the middleware and routes in order.
@@ -61,6 +62,7 @@ export function createApp(): express.Express {
   app.use('/api/claims', documentsRouter);
   app.use('/api/claim-types', claimTypesRouter);
   app.use('/api/audit', auditRouter);
+  app.use('/api/notifications', notificationsRouter);
 
   // Health check: confirms the API is running. Contains no private data.
   app.get('/api/health', (_req: Request, res: Response) => {

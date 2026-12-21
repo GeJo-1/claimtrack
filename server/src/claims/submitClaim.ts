@@ -97,7 +97,7 @@ export async function submitClaim(input: {
         if (moved.count === 0) throw conflict('This claim has already been submitted.');
 
         // 3. What the customer sees: a timeline entry, a notification and a (simulated) email.
-        const message = `We’ve received your claim. Your reference is ${reference}.`;
+        const message = `We have received your claim. Your reference is ${reference}.`;
         await tx.claimEvent.create({
           data: {
             claimId: claim.id,

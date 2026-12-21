@@ -53,7 +53,7 @@ export function ClaimTracker({ status, visited = [] }: ClaimTrackerProps) {
   const states = stageStates(status, visited);
 
   return (
-    <ol aria-label="Claim progress" className="flex flex-col sm:flex-row">
+    <ol aria-label="Claim progress" className="flex flex-col md:flex-row">
       {STAGES.map((stage, index) => {
         const state = states[index] ?? 'upcoming';
         const look = LOOK[state];
@@ -65,14 +65,14 @@ export function ClaimTracker({ status, visited = [] }: ClaimTrackerProps) {
           <li
             key={stage.key}
             aria-current={state === 'current' || state === 'paused' ? 'step' : undefined}
-            className="relative flex gap-3 pb-6 last:pb-0 sm:flex-1 sm:flex-col sm:gap-2 sm:pb-0"
+            className="relative flex gap-3 pb-6 last:pb-0 md:flex-1 md:flex-col md:gap-2 md:pb-0"
           >
             {isLast ? null : (
               <span
                 aria-hidden="true"
                 className={cn(
                   'absolute left-4.25 top-9 h-[calc(100%-2.25rem)] w-0.5',
-                  'sm:left-11 sm:top-4.25 sm:h-0.5 sm:w-[calc(100%-3.25rem)]',
+                  'md:left-11 md:top-4.25 md:h-0.5 md:w-[calc(100%-3.25rem)]',
                   state === 'done' ? 'bg-brand-solid' : 'bg-ink/15',
                 )}
               />
@@ -93,7 +93,7 @@ export function ClaimTracker({ status, visited = [] }: ClaimTrackerProps) {
               )}
             </span>
 
-            <span className="min-w-0 pt-1 sm:pt-0">
+            <span className="min-w-0 pt-1 md:pt-0">
               <span className="sr-only">{look.hidden}: </span>
               <span className="block font-semibold">{stage.label}</span>
               {here && statusLabel !== stage.label ? (

@@ -31,13 +31,13 @@ const PROMISES: { icon: IconName; text: string }[] = [
 export function AuthLayout() {
   return (
     <div className="mesh-bg grain relative min-h-dvh">
-      <div className="relative z-10 mx-auto grid min-h-dvh max-w-6xl items-center gap-10 px-5 py-10 lg:grid-cols-2 lg:gap-16">
+      <div className="relative z-10 mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] content-start items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-2 lg:content-center lg:items-center lg:gap-16">
         <section aria-label={`About ${brand.name}`}>
           <p className="flex items-center gap-2 font-display text-h3 font-bold text-brand">
             <Icon name="shield" size={28} weight="duotone" />
             {brand.name}
           </p>
-          <h2 className="mt-5 text-display">{brand.tagline}</h2>
+          <h2 className="mt-5 hidden text-display lg:block">{brand.tagline}</h2>
           <ul className="mt-8 hidden gap-4 lg:grid">
             {PROMISES.map((promise) => (
               <li key={promise.text} className="flex items-start gap-3">

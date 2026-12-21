@@ -38,9 +38,10 @@ function HeaderActions() {
       <LinkButton to="/login" variant="secondary">
         Sign in
       </LinkButton>
-      <LinkButton to="/register" className="hidden md:inline-flex">
-        Create account
-      </LinkButton>
+      {/* In a wrapper, because a button's own display style would override "hidden". */}
+      <span className="hidden md:inline-flex">
+        <LinkButton to="/register">Create account</LinkButton>
+      </span>
     </>
   );
 }
@@ -88,7 +89,7 @@ export function PublicLayout() {
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-6 sm:px-6">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2 font-display text-h3 font-bold text-brand"
+            className="flex shrink-0 items-center gap-2 font-display text-lg font-bold text-brand sm:text-h3"
           >
             <Icon name="shield" size={26} weight="duotone" />
             {brand.name}

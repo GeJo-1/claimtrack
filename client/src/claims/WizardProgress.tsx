@@ -64,7 +64,9 @@ export function WizardProgress({ current, reachable, onGo }: WizardProgressProps
               >
                 {done ? <Icon name="check" size={18} weight="regular" /> : item.step}
               </span>
-              <span className={cn('font-semibold', active ? 'text-ink' : 'text-ink/70')}>
+              <span
+                className={cn('font-semibold', active ? 'text-ink' : 'text-ink/70 max-lg:sr-only')}
+              >
                 {item.label}
               </span>
             </>

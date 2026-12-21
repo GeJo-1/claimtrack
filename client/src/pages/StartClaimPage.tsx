@@ -159,6 +159,7 @@ export default function StartClaimPage() {
               icon="arrowRight"
               loading={creating}
               disabled={selected === null || draftsFull}
+              className="w-full sm:w-auto"
               onClick={() => void start()}
             >
               Continue

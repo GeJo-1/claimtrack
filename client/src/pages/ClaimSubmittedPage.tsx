@@ -113,7 +113,7 @@ function Celebration({ claim }: { claim: DraftClaim }) {
 
         {claim.reference ? (
           <>
-            <p className="tabular mt-6 break-all font-mono text-3xl font-bold sm:text-4xl">
+            <p className="tabular mt-6 break-all font-mono text-2xl font-bold min-[400px]:text-3xl sm:text-4xl">
               {claim.reference}
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
@@ -152,13 +152,18 @@ function Celebration({ claim }: { claim: DraftClaim }) {
         </div>
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton to={`/claims/${claim.id}`} size="lg" icon="arrowRight">
+          <LinkButton
+            to={`/claims/${claim.id}`}
+            size="lg"
+            icon="arrowRight"
+            className="w-full sm:w-auto"
+          >
             Track this claim
           </LinkButton>
-          <LinkButton to="/claims" size="lg" variant="secondary">
+          <LinkButton to="/claims" size="lg" variant="secondary" className="w-full sm:w-auto">
             View my claims
           </LinkButton>
-          <LinkButton to="/claims/new" size="lg" variant="secondary">
+          <LinkButton to="/claims/new" size="lg" variant="secondary" className="w-full sm:w-auto">
             Start another claim
           </LinkButton>
         </div>

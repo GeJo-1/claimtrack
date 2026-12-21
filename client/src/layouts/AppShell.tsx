@@ -22,6 +22,8 @@ import { Icon, type IconName } from '@/components/Icon';
 import { useToast } from '@/components/Toast';
 import { messageFor } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { NotificationBell } from '@/notifications/NotificationBell';
+import { NotificationsProvider } from '@/notifications/NotificationsProvider';
 
 // ------------------------------------------------------------
 // SECTION 1: Navigation by role
@@ -40,7 +42,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
 // ------------------------------------------------------------
 
 /** Draws the header and the page below it. */
-export function AppShell() {
+function ShellFrame() {
   const { user, signOut } = useAuth();
   const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
@@ -67,7 +69,7 @@ export function AppShell() {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line bg-card/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6">
           <Link
             to={homeFor(user.role)}
             className="flex items-center gap-2 font-display text-h3 font-bold text-brand"
@@ -78,7 +80,7 @@ export function AppShell() {
 
           <nav
             aria-label="Main"
-            className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1"
+            className="order-last flex w-full gap-1 overflow-x-auto sm:order-0 sm:w-auto sm:flex-1"
           >
             {NAV_BY_ROLE[user.role].map((item) => (
               <NavLink
@@ -98,14 +100,22 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <NotificationBell />
             <div className="hidden text-right text-sm leading-tight sm:block">
               <p className="font-semibold">
                 {user.firstName} {user.lastName}
               </p>
               <p className="text-ink/70">{ROLE_LABELS[user.role]}</p>
             </div>
-            <Button variant="secondary" icon="signOut" loading={signingOut} onClick={handleSignOut}>
-              Sign out
+            <Button
+              variant="secondary"
+              icon="signOut"
+              loading={signingOut}
+              onClick={handleSignOut}
+              aria-label="Sign out"
+              className="px-3! sm:px-5!"
+            >
+              <span className="sr-only sm:not-sr-only">Sign out</span>
             </Button>
           </div>
         </div>
@@ -114,7 +124,7 @@ export function AppShell() {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
       >
         <Outlet />
       </main>
@@ -123,5 +133,14 @@ export function AppShell() {
         Demonstration system. Synthetic data only.
       </footer>
     </div>
+  );
+}
+
+/** The signed-in frame. It also keeps the header bell's unread count fresh. */
+export function AppShell() {
+  return (
+    <NotificationsProvider>
+      <ShellFrame />
+    </NotificationsProvider>
   );
 }

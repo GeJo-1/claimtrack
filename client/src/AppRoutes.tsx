@@ -40,6 +40,7 @@ import ClaimSubmittedPage from '@/pages/ClaimSubmittedPage';
 import ClaimWizardPage from '@/pages/ClaimWizardPage';
 import MyClaimsPage from '@/pages/MyClaimsPage';
 import StartClaimPage from '@/pages/StartClaimPage';
+import NotificationsPage from '@/pages/NotificationsPage';
 
 // ------------------------------------------------------------
 // Pages: staff and admin (temporary placeholders until Stage 5)
@@ -71,6 +72,8 @@ export function AppRoutes() {
       {/* 3. SIGNED IN: any role first, then each role's own area, all inside the app shell */}
       <Route element={<RequireRole roles={ROLES} />}>
         <Route element={<AppShell />}>
+          {/* Every signed-in role: their own notifications */}
+          <Route path="/notifications" element={<NotificationsPage />} />
           {/* Customers: follow a claim from first answer to final decision */}
           <Route element={<RequireRole roles={['CUSTOMER']} />}>
             <Route path="/claims" element={<MyClaimsPage />} />
