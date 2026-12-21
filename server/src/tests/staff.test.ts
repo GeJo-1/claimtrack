@@ -24,7 +24,8 @@ import { app, DEMO_PASSWORD, EMAILS, errorCode, prisma, signIn, type Session } f
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 const TICKS = { acceptPrivacyNotice: true, confirmTruthful: true };
 const STAMP = Date.now();
-const LAST_NAME = `Queue${STAMP}`; // unique, so a name search finds only this test's customer
+// Unique and letters-only (names may not contain digits), so a name search finds only this test's customer.
+const LAST_NAME = `Queue${String(STAMP).replace(/\d/g, (d) => 'abcdefghij'.charAt(Number(d)))}`;
 
 let customer: Session;
 let officer: Session;
@@ -283,6 +284,12 @@ describe('workspace', () => {
       },
     });
     expect(claim.claimType.requiredDocuments).toBeUndefined();
+    // A supervisor may work on any claim; the only plain next step from "Submitted" is review.
+    expect(claim.actions).toMatchObject({
+      canWork: true,
+      canTake: true,
+      nextStatuses: ['UNDER_REVIEW'],
+    });
     expect(Array.isArray(claim.events)).toBe(true);
     expect(Array.isArray(claim.documents)).toBe(true);
     expect(Array.isArray(claim.internalNotes)).toBe(true);
@@ -300,6 +307,7 @@ describe('workspace', () => {
     expect(asOfficer.status).toBe(200);
     expect(asOfficer.body.claim.canViewAudit).toBe(false);
     expect(asOfficer.body.claim.auditHistory).toEqual([]);
+    expect(asOfficer.body.claim.actions).toMatchObject({ canWork: false, nextStatuses: [] });
   });
 
   it('treats a draft as not found and records the attempt', async () => {

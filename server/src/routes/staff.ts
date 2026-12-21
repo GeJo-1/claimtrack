@@ -2,7 +2,8 @@
  * ============================================================
  * FILE: server/src/routes/staff.ts
  * PURPOSE: What claims officers and supervisors need to find and pick up work: the work queue,
- *   one claim's full workspace data, the list of officers, and taking or assigning a claim.
+ *   one claim's full workspace data, the list of officers, taking or assigning a claim, changing its
+ *   status, asking the customer for information, and internal notes.
  * USED BY: server/src/app.ts (mounted at /api/staff).
  * HOW IT WORKS (plain English): 1) every route checks the ROLE first (customers and the
  *   administrator are refused and the refusal is audited) 2) the queue is filtered, sorted and
@@ -11,35 +12,60 @@
  *   completeness score, the full history, requests for information, internal notes, decisions
  *   and (for those allowed to read the audit log) the latest audit entries 4) "take" lets an
  *   officer claim an unassigned claim; "assign" lets a supervisor hand a claim to anyone suitable
- *   5) unfinished drafts never appear anywhere in this file.
+ *   5) the officer handling a claim (or a supervisor) can change its status, ask the customer
+ *   for more information and add internal notes; every one of those writes an audit entry
+ *   6) unfinished drafts never appear anywhere in this file.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
 
 import {
+  addNoteSchema,
   assignClaimSchema,
   can,
+  changeStatusSchema,
   claimIdParamsSchema,
   OPEN_STATUSES,
+  requestInformationSchema,
+  staffActionsFor,
   staffQueueQuerySchema,
+  type AddNoteInput,
   type AssignClaimInput,
+  type AuthUser,
+  type ChangeStatusInput,
+  type RequestInformationInput,
 } from '@claimtrack/shared';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { claimScope } from '../auth/claimAccess';
 import { prisma } from '../db/prisma';
-import { notFound } from '../errors/AppError';
+import { AppError, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { auditPermissionDenied, requirePermission, requireUser } from '../middleware/authorize';
 import { parseOrThrow, validateBody } from '../middleware/validate';
+import { addNote } from '../staff/addNote';
 import { assignClaimToOfficer, takeClaim } from '../staff/assignClaim';
+import { changeStatus } from '../staff/changeStatus';
 import { buildChecklist } from '../staff/checklist';
 import { loadStaffClaim } from '../staff/loadStaffClaim';
 import { buildQueueOrderBy, buildQueueWhere } from '../staff/queueQuery';
+import { requestInformation } from '../staff/requestInformation';
 
 export const staffRouter = Router();
 
 const requestIdOf = (locals: Record<string, unknown>): string =>
   typeof locals.requestId === 'string' ? locals.requestId : 'unknown';
+
+/** If the refusal was "you are not the handler" (403), record it as a PERMISSION_DENIED entry. */
+async function auditRefusal(
+  user: AuthUser,
+  res: Response,
+  error: unknown,
+  claimId: string,
+  what: string,
+): Promise<void> {
+  if (error instanceof AppError && error.status === 403)
+    await auditPermissionDenied(user, res, `${what} refused: not the handling officer`, claimId);
+}
 
 const STAFF_SCOPE = claimScope({ kind: 'staff' });
 const OPEN = [...OPEN_STATUSES];
@@ -284,7 +310,17 @@ staffRouter.get(
         })
       : [];
 
-    res.json({ claim: { ...claim, claimType: type, checklist, canViewAudit, auditHistory } });
+    // What this person may do next, so the screen only shows buttons that will work.
+    const actions = staffActionsFor({
+      role: user.role,
+      userId: user.id,
+      status: found.status,
+      assignedOfficerId: found.assignedOfficer?.id ?? null,
+    });
+
+    res.json({
+      claim: { ...claim, claimType: type, checklist, actions, canViewAudit, auditHistory },
+    });
   }),
 );
 
@@ -320,5 +356,73 @@ staffRouter.post(
       requestId: requestIdOf(res.locals),
     });
     res.json({ claim: result });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 6: Change a claim's status
+// ------------------------------------------------------------
+staffRouter.post(
+  '/claims/:id/status',
+  requirePermission('claim:advance'),
+  validateBody(changeStatusSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const { toStatus } = req.body as ChangeStatusInput;
+    const { user, claim } = await loadStaffClaim(req, res, id);
+    try {
+      const result = await changeStatus({
+        user,
+        claim,
+        toStatus,
+        requestId: requestIdOf(res.locals),
+      });
+      res.json({ claim: result });
+    } catch (error) {
+      await auditRefusal(user, res, error, id, `Status change to ${toStatus}`);
+      throw error;
+    }
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 7: Ask the customer for more information
+// ------------------------------------------------------------
+staffRouter.post(
+  '/claims/:id/information-requests',
+  requirePermission('info:request'),
+  validateBody(requestInformationSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const request = req.body as RequestInformationInput;
+    const { user, claim } = await loadStaffClaim(req, res, id);
+    try {
+      const result = await requestInformation({
+        user,
+        claim,
+        request,
+        requestId: requestIdOf(res.locals),
+      });
+      res.status(201).json({ claim: result });
+    } catch (error) {
+      await auditRefusal(user, res, error, id, 'Request for information');
+      throw error;
+    }
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 8: Add an internal note
+// ------------------------------------------------------------
+staffRouter.post(
+  '/claims/:id/notes',
+  requirePermission('note:add'),
+  validateBody(addNoteSchema),
+  asyncHandler(async (req, res) => {
+    const { id } = parseOrThrow(claimIdParamsSchema, req.params);
+    const { body } = req.body as AddNoteInput;
+    const { user, claim } = await loadStaffClaim(req, res, id);
+    const note = await addNote({ user, claim, body, requestId: requestIdOf(res.locals) });
+    res.status(201).json({ note });
   }),
 );

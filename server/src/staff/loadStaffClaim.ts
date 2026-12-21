@@ -6,7 +6,7 @@
  * HOW IT WORKS (plain English): 1) looks for a claim with this id that is NOT a draft
  *   2) if there is none it answers "not found"; if the claim exists but is an unfinished draft
  *   it also writes a PERMISSION_DENIED audit entry (staff must never reach drafts)
- *   3) returns just enough to make a change safely: status, reference and who handles it now.
+ *   3) returns just enough to make a change safely: status, reference, the customer and who handles it now.
  * RELATED REQUIREMENT: Section 5.2 (staff see submitted claims only); Section 5.4 (audit of denied access)
  * ============================================================
  */
@@ -30,6 +30,7 @@ export async function loadStaffClaim(req: Request, res: Response, id: string) {
       id: true,
       status: true,
       reference: true,
+      customerId: true,
       assignedOfficerId: true,
       assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
     },
