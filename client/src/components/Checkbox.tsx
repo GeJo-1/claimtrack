@@ -4,7 +4,8 @@
  * PURPOSE: A tick-box with its label and error message built in.
  * USED BY: the claim review step (privacy notice and "this is true"); later admin forms.
  * HOW IT WORKS (plain English): 1) the whole label is clickable, which makes a big touch
- *   target 2) the box is a real checkbox, so keyboards and screen readers work 3) an error
+ *   target 2) the box is a real checkbox drawn in our own style (pressed-in when empty, a lit
+ *   teal key with a tick when ticked), so keyboards and screen readers still work 3) an error
  *   appears under it, is announced, and turns the box's state "invalid" for assistive tech.
  * RELATED REQUIREMENT: Section 6.1 accessibility; Act 843 (clear, explicit consent)
  * ============================================================
@@ -32,7 +33,7 @@ export function Checkbox({ label, error, id, className, ...rest }: CheckboxProps
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="mt-0.5 size-6 shrink-0 accent-brand"
+          className="ct-check mt-0.5 size-6 shrink-0"
           {...rest}
         />
         <span>{label}</span>

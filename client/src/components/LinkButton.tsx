@@ -2,10 +2,11 @@
  * ============================================================
  * FILE: client/src/components/LinkButton.tsx
  * PURPOSE: A link that looks like a button.
- * USED BY: the landing page and later any "go to this page" action.
- * HOW IT WORKS (plain English): same look as <Button>, but it is a real link underneath, so it
- *   can be opened in a new tab, shared, and read correctly by screen readers ("link", not
- *   "button"). Use <Button> for actions (save, submit) and <LinkButton> for going somewhere.
+ * USED BY: the landing page, the staff queue ("Open") and any "go to this page" action.
+ * HOW IT WORKS (plain English): same look as <Button> (the same "ct-btn" key styling), but it is a
+ *   real link underneath, so it can be opened in a new tab, shared, and read correctly by screen
+ *   readers ("link", not "button"). Use <Button> for actions (save, submit) and <LinkButton> for
+ *   going somewhere.
  * RELATED REQUIREMENT: Section 6.1 design system; Goal 2 (accessibility)
  * ============================================================
  */
@@ -21,17 +22,12 @@ type Variant = 'primary' | 'accent' | 'secondary';
 type Size = 'md' | 'lg';
 
 const BASE =
-  'relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-semibold ' +
-  'transition-transform duration-150 active:scale-[0.98] ' +
-  'after:absolute after:inset-0 after:opacity-0 after:transition-opacity after:duration-150';
+  'ct-btn inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-semibold';
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    'bg-brand-solid text-on-primary shadow-raised after:bg-primary-900 hover:after:opacity-25 active:after:opacity-40',
-  accent:
-    'bg-accent-500 text-on-accent shadow-raised after:bg-primary-900 hover:after:opacity-25 active:after:opacity-40',
-  secondary:
-    'border border-edge bg-card text-ink shadow-rest after:bg-ink hover:after:opacity-[0.06] active:after:opacity-10',
+  primary: 'ct-btn--primary',
+  accent: 'ct-btn--accent',
+  secondary: 'ct-btn--secondary',
 };
 
 const SIZES: Record<Size, string> = {

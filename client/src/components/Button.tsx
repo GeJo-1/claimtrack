@@ -4,9 +4,10 @@
  * PURPOSE: The one button used everywhere, in five styles and two sizes.
  * USED BY: every page and component that has a clickable action.
  * HOW IT WORKS (plain English): 1) "variant" picks the look (primary, accent,
- *   secondary, ghost, danger) 2) hover and pressed darken or tint through an
- *   overlay that fades in 3) "loading" shows a spinner and blocks double-clicks
- *   4) at least 44px tall so it is easy to tap on a phone.
+ *   secondary, ghost, danger) 2) the button is drawn like a physical key: a bright top rim, a soft
+ *   sheen and a visible lower edge 3) on hover it lifts, and when pressed it sinks onto its edge
+ *   (all of this is in the "ct-btn" styles in index.css) 4) "loading" shows a spinner and blocks
+ *   double-clicks 5) at least 44px tall so it is easy to tap on a phone.
  * RELATED REQUIREMENT: Section 6.1 design system; Section 6.4 touch targets
  * ============================================================
  */
@@ -18,28 +19,20 @@ import { Icon, type IconName } from './Icon';
 // ------------------------------------------------------------
 // SECTION 1: Styles
 // What it does: the class lists for each variant and size.
-// Why: "after:" is an overlay layer; its opacity rises on hover/press for feedback.
+// Why: the real styling lives in index.css ("ct-btn" classes) so Button and LinkButton match.
 // ------------------------------------------------------------
 type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'lg';
 
 const BASE =
-  'relative inline-flex select-none items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-semibold ' +
-  'transition-transform duration-150 enabled:active:scale-[0.98] ' +
-  'disabled:cursor-not-allowed disabled:opacity-50 ' +
-  'after:absolute after:inset-0 after:opacity-0 after:transition-opacity after:duration-150';
+  'ct-btn inline-flex select-none items-center justify-center whitespace-nowrap font-semibold';
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    'bg-brand-solid text-on-primary shadow-raised after:bg-primary-900 enabled:hover:after:opacity-25 enabled:active:after:opacity-40',
-  accent:
-    'bg-accent-500 text-on-accent shadow-raised after:bg-primary-900 enabled:hover:after:opacity-25 enabled:active:after:opacity-40',
-  secondary:
-    'border border-edge bg-card text-ink shadow-rest after:bg-ink enabled:hover:after:opacity-[0.06] enabled:active:after:opacity-10',
-  ghost:
-    'text-ink after:bg-ink enabled:hover:after:opacity-[0.07] enabled:active:after:opacity-[0.12]',
-  danger:
-    'bg-danger-solid text-on-primary shadow-raised after:bg-primary-900 enabled:hover:after:opacity-25 enabled:active:after:opacity-40',
+  primary: 'ct-btn--primary',
+  accent: 'ct-btn--accent',
+  secondary: 'ct-btn--secondary',
+  ghost: 'ct-btn--ghost',
+  danger: 'ct-btn--danger',
 };
 
 const SIZES: Record<Size, string> = {

@@ -4,9 +4,10 @@
  * PURPOSE: A text field with its label, hint and error message built in.
  * USED BY: login, register, the claim wizard, profile and admin forms.
  * HOW IT WORKS (plain English): 1) the label is always visible and linked to
- *   the field 2) a hint explains what to type 3) an error replaces the hint,
- *   turns the border red, and is announced by screen readers
- *   4) 16px text and 48px height stop iPhones zooming in on focus.
+ *   the field 2) the field looks pressed into the page, and glows teal while you type in it
+ *   (the "ct-field" style in index.css) 3) a hint explains what to type 4) an error replaces the
+ *   hint, turns the border red, and is announced by screen readers 5) 16px text and 48px height
+ *   stop iPhones zooming in on focus.
  * RELATED REQUIREMENT: Section 6.1 accessibility; Section 6.4 mobile forms
  * ============================================================
  */
@@ -45,12 +46,7 @@ export function Input({ label, hint, error, trailing, id, className, ...rest }: 
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn(
-            'min-h-12 w-full rounded-card border bg-card px-4 text-base text-ink placeholder:text-ink/60',
-            'disabled:cursor-not-allowed disabled:opacity-60',
-            error ? 'border-danger' : 'border-edge',
-            trailing ? 'pr-14' : undefined,
-          )}
+          className={cn('ct-field min-h-12 w-full px-4 text-base', trailing ? 'pr-14' : undefined)}
           {...rest}
         />
         {trailing ? (

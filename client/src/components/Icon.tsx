@@ -6,7 +6,9 @@
  * HOW IT WORKS (plain English): 1) a short list maps friendly names ("check")
  *   to Phosphor icons 2) <Icon name="check" /> draws the icon
  *   3) icons are hidden from screen readers unless you give a "label".
- *   Duotone weight is for feature and empty-state icons; regular for dense UI.
+ *   Duotone weight is for feature and empty-state icons; regular for dense UI. Duotone icons
+ *   draw their soft background layer a little stronger than stock (see index.css, Section 5C),
+ *   and with accent set that layer turns amber, which is our signature icon look.
  * RELATED REQUIREMENT: Section 6.2: Phosphor only, wrapped in one <Icon /> component
  * ============================================================
  */
@@ -49,6 +51,7 @@ import {
   SquaresFour,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import { cn } from '@/lib/cn';
 
 // ------------------------------------------------------------
 // SECTION 1: The icon list
@@ -102,19 +105,28 @@ interface IconProps {
   name: IconName;
   size?: number;
   weight?: 'regular' | 'duotone';
+  /** Duotone only: draws the soft background layer in amber instead of the line colour. */
+  accent?: boolean;
   /** Spoken description. Leave empty when the icon is only decoration. */
   label?: string;
   className?: string;
 }
 
 /** Draws one icon. Decorative by default (hidden from screen readers). */
-export function Icon({ name, size = 20, weight = 'regular', label, className }: IconProps) {
+export function Icon({
+  name,
+  size = 20,
+  weight = 'regular',
+  accent = false,
+  label,
+  className,
+}: IconProps) {
   const Glyph = ICONS[name];
   return (
     <Glyph
       size={size}
       weight={weight}
-      className={className}
+      className={cn(weight === 'duotone' && (accent ? 'ct-duo-accent' : 'ct-duo'), className)}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

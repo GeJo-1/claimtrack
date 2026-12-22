@@ -24,3 +24,6 @@ test-results/
 Thumbs.db
 
 server/src/generated/
+
+Add-Content .gitignore "`nserver-test.txt`ndump-*.txt"
+git add .gitignore

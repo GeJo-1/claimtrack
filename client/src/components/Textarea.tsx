@@ -2,11 +2,12 @@
  * ============================================================
  * FILE: client/src/components/Textarea.tsx
  * PURPOSE: A multi-line text field with its label, hint, error and character counter.
- * USED BY: the claim wizard ("what happened"); later notes and information requests.
- * HOW IT WORKING (plain English): the same look and accessibility as <Input>: a visible
- *   label linked to the field, a hint, an error that screen readers announce, and 16px text so
- *   phones do not zoom. If you give it a "limit", a live "123 / 2000" counter appears and turns
- *   red when the limit is passed (the field itself does not cut text off silently).
+ * USED BY: the claim wizard ("what happened"); staff notes and information requests.
+ * HOW IT WORKS (plain English): the same look and accessibility as <Input>: a visible
+ *   label linked to the field, a pressed-in field that glows while you type, a hint, an error that
+ *   screen readers announce, and 16px text so phones do not zoom. If you give it a "limit", a live
+ *   "123 / 2000" counter appears and turns red when the limit is passed (the field itself does
+ *   not cut text off silently). It can be made taller by dragging its corner.
  * RELATED REQUIREMENT: Section 6.1 accessibility; Section 6.4 mobile forms
  * ============================================================
  */
@@ -45,11 +46,7 @@ export function Textarea({ label, hint, error, limit, id, className, ...rest }: 
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cn(
-          'min-h-36 w-full rounded-card border bg-card px-4 py-3 text-base text-ink placeholder:text-ink/60',
-          'disabled:cursor-not-allowed disabled:opacity-60',
-          error ? 'border-danger' : 'border-edge',
-        )}
+        className={cn('ct-field min-h-36 w-full resize-y px-4 py-3 text-base')}
         {...rest}
       />
       <div className="mt-1.5 flex items-start justify-between gap-3">
