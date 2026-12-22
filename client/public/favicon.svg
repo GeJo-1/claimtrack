@@ -1,5 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <path d="M16 2.5 4.5 6.8v8.4c0 7 4.8 11.9 11.5 14.3 6.7-2.4 11.5-7.3 11.5-14.3V6.8L16 2.5Z" fill="#0F5B63"/>
-  <path d="M8.5 18.5c3.5 0 4-6.5 7.5-6.5s4 5.5 7.5 1" stroke="#DDF3F3" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="23.5" cy="13" r="2" fill="#F2A93B"/>
+  <defs>
+    <linearGradient id="b" x1="16" y1="2.5" x2="16" y2="29.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#13959F"/>
+      <stop offset="0.55" stop-color="#0E7C86"/>
+      <stop offset="1" stop-color="#0B4A52"/>
+    </linearGradient>
+    <radialGradient id="d" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#F8D08A"/>
+      <stop offset="1" stop-color="#F2A93B"/>
+    </radialGradient>
+  </defs>
+  <path d="M16 2.5 4.5 6.8v8.4c0 7 4.8 11.9 11.5 14.3 6.7-2.4 11.5-7.3 11.5-14.3V6.8L16 2.5Z" fill="url(#b)"/>
+  <path d="M16 2.5 4.5 6.8v6.2c3.9 1.7 8.3 1.6 11.5-.9 3.2 2.5 7.6 2.6 11.5.9V6.8L16 2.5Z" fill="#fff" fill-opacity="0.13"/>
+  <path d="M8.5 18.5c3.5 0 4-6.5 7.5-6.5s4 5.5 7.5 1" stroke="#E2F8F8" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="23.5" cy="13" r="3.6" fill="#F2A93B" fill-opacity="0.28"/>
+  <circle cx="23.5" cy="13" r="2.2" fill="url(#d)"/>
 </svg>

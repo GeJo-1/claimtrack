@@ -18,8 +18,8 @@
 /* ------------------------------------------------------------
    SECTION 1: Fonts (variable, Latin subset loaded on demand)
    ------------------------------------------------------------ */
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/instrument-sans';
 @import '@fontsource-variable/jetbrains-mono';
 
 @import 'tailwindcss';
@@ -71,8 +71,8 @@
   --color-status-declined: var(--brand-status-declined);
   --color-status-risk: var(--brand-status-atRisk);
 
-  --font-display: 'Bricolage Grotesque Variable', sans-serif;
-  --font-sans: 'Figtree Variable', sans-serif;
+  --font-display: 'Manrope Variable', sans-serif;
+  --font-sans: 'Instrument Sans Variable', sans-serif;
   --font-mono: 'JetBrains Mono Variable', monospace;
 
   /* Fluid type scale: sizes grow smoothly between phone and desktop */
@@ -135,7 +135,7 @@
   --surface-card: var(--brand-surface-dark-card);
   --surface-ink: var(--brand-ink-dark);
   --surface-brand-text: var(--brand-primary-300);
-  --surface-brand-solid: var(--brand-primary-500);
+  --surface-brand-solid: var(--brand-primary-700);
   --surface-focus: var(--brand-primary-300);
   --surface-danger: color-mix(in srgb, var(--brand-status-declined) 60%, var(--brand-ink-dark));
   --surface-well: color-mix(in srgb, black 22%, var(--surface-card));
@@ -173,7 +173,7 @@
   h1,
   h2,
   h3 {
-    @apply font-display font-bold tracking-tight;
+    @apply font-display font-extrabold tracking-tight;
   }
   /* Figures line up in columns */
   .tabular {
@@ -387,8 +387,8 @@
     --b-bot: color-mix(in srgb, var(--brand-primary-700) 88%, var(--brand-primary-900));
   }
   .dark .ct-btn--primary {
-    --b-top: var(--brand-primary-500);
-    --b-bot: color-mix(in srgb, var(--brand-primary-500) 82%, var(--brand-primary-700));
+    --b-top: color-mix(in srgb, var(--brand-primary-700) 88%, var(--brand-primary-500));
+    --b-bot: var(--brand-primary-700);
     --b-edge: color-mix(in srgb, var(--brand-primary-900) 80%, black);
   }
   .ct-btn--accent {
@@ -583,11 +583,11 @@
       0 2px 0 var(--brand-primary-900);
   }
   .dark .ct-check:checked {
-    background-color: var(--brand-primary-500);
+    background-color: var(--brand-primary-700);
     background-image: linear-gradient(
       180deg,
-      var(--brand-primary-500),
-      color-mix(in srgb, var(--brand-primary-500) 80%, var(--brand-primary-700))
+      color-mix(in srgb, var(--brand-primary-700) 85%, var(--brand-primary-500)),
+      var(--brand-primary-700)
     );
   }
   .ct-check:checked::after {
@@ -602,6 +602,74 @@
   }
   .ct-check[aria-invalid='true'] {
     border-color: var(--surface-danger);
+  }
+
+  /* ---- Navigation link: a flat key that lights up when it is the page you are on ---- */
+  .ct-nav {
+    position: relative;
+    border-radius: 12px;
+    color: color-mix(in srgb, var(--surface-ink) 80%, transparent);
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .ct-nav:hover {
+    background-color: color-mix(in srgb, var(--surface-ink) 6%, transparent);
+    color: var(--surface-ink);
+  }
+  .ct-nav[aria-current='page'] {
+    color: var(--surface-brand-text);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-primary-500) 20%, transparent),
+      color-mix(in srgb, var(--brand-primary-500) 9%, transparent)
+    );
+    box-shadow:
+      inset 0 1px 0 var(--lit),
+      inset 0 0 0 1px color-mix(in srgb, var(--brand-primary-500) 28%, transparent);
+  }
+  /* The amber marker on the left edge of the page you are on (used by the sidebar). */
+  .ct-nav--bar[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    left: -0.5rem;
+    top: 22%;
+    bottom: 22%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--brand-accent-500);
+    box-shadow: 0 0 12px var(--brand-accent-500);
+  }
+
+  /* ---- Table heading text: small, mono and spaced out, like a printed ledger ---- */
+  .ct-th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--surface-ink) 72%, transparent);
+  }
+
+  /* ---- Medallion: the round raised badge behind icons in empty states and tiles ---- */
+  .ct-medal {
+    border: 1px solid color-mix(in srgb, var(--brand-primary-500) 30%, transparent);
+    background-image: radial-gradient(
+      circle at 30% 22%,
+      color-mix(in srgb, white 55%, var(--surface-card)),
+      color-mix(in srgb, var(--brand-primary-500) 16%, var(--surface-card)) 70%
+    );
+    box-shadow:
+      inset 0 1px 0 var(--lit),
+      0 8px 18px -8px color-mix(in srgb, var(--brand-primary-500) 60%, transparent);
+  }
+  .dark .ct-medal {
+    background-image: radial-gradient(
+      circle at 30% 22%,
+      color-mix(in srgb, white 14%, var(--surface-card)),
+      color-mix(in srgb, var(--brand-primary-500) 24%, var(--surface-card)) 70%
+    );
   }
 }
 

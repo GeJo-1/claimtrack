@@ -20,6 +20,8 @@ import { homeFor } from '@/auth/homeFor';
 import { brand } from '@/brand.config';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { LogoMark } from '@/components/LogoMark';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useToast } from '@/components/Toast';
 import { messageFor } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -72,13 +74,13 @@ function ShellFrame() {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-card/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-card/80 shadow-[inset_0_-1px_0_var(--lit),0_8px_24px_-16px_color-mix(in_srgb,var(--shadow-tint)_40%,transparent)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6">
           <Link
             to={homeFor(user.role)}
-            className="flex items-center gap-2 font-display text-h3 font-bold text-brand"
+            className="flex items-center gap-2.5 font-display text-h3 font-extrabold tracking-tight text-brand"
           >
-            <Icon name="shield" size={26} weight="duotone" />
+            <LogoMark size={30} decorative />
             {brand.name}
           </Link>
 
@@ -94,20 +96,20 @@ function ShellFrame() {
                 key={item.to}
                 to={item.to}
                 {...(item.end ? { end: true } : {})}
-                className={({ isActive }) =>
+                className={() =>
                   cn(
-                    'flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold whitespace-nowrap',
-                    isActive ? 'bg-brand-solid/10 text-brand' : 'text-ink/80 hover:bg-ink/5',
+                    'ct-nav flex min-h-11 items-center gap-2 px-4 text-base font-semibold whitespace-nowrap',
                   )
                 }
               >
-                <Icon name={item.icon} />
+                <Icon name={item.icon} weight="duotone" accent />
                 {item.label}
               </NavLink>
             ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle />
             <NotificationBell />
             <div className="hidden text-right text-sm leading-tight sm:block">
               <p className="font-semibold">

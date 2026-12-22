@@ -24,21 +24,23 @@ export const brand = {
   // Why: components never hard-code hex values; they use these names.
   // ------------------------------------------------------------
   colors: {
-    // Deep teal: the confident main brand colour (900 = darkest, 100 = lightest)
-    primary: { 900: '#08333A', 700: '#0F5B63', 500: '#14808A', 300: '#6CC4C8', 100: '#DDF3F3' },
+    // Fresh lagoon teal: the confident main brand colour (900 = darkest, 100 = lightest).
+    // 700 keeps white text readable on buttons; 500 and 300 are the bright, glowing tones.
+    primary: { 900: '#0B4A52', 700: '#0E7C86', 500: '#13959F', 300: '#7FD8DC', 100: '#E2F8F8' },
     // Warm amber: used sparingly for highlights and key actions
     accent: { 500: '#F2A93B', 300: '#F8D08A' },
     // Text colour in each theme
-    ink: { light: '#0E1B1F', dark: '#E8F1F2' },
+    ink: { light: '#0E1B1F', dark: '#EBF5F6' },
     // Page background and card colours in each theme
     surface: {
-      light: { canvas: '#F6F9F9', card: '#FFFFFF' },
-      dark: { canvas: '#0A1417', card: '#101F23' },
+      light: { canvas: '#F1F8F8', card: '#FFFFFF' },
+      // Dark mode is a deep teal-slate, not near-black, with clear steps between page and card.
+      dark: { canvas: '#12262C', card: '#1B3840' },
     },
     // Claim status colours (always shown with an icon AND a text label)
     status: {
       submitted: '#4C7CF0',
-      underReview: '#14808A',
+      underReview: '#0E8F9A',
       infoRequested: '#F2A93B',
       assessment: '#8B6CF0',
       settled: '#2FA66A',

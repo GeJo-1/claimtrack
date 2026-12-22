@@ -13,6 +13,8 @@
 import { Outlet } from 'react-router';
 import { brand } from '@/brand.config';
 import { Icon, type IconName } from '@/components/Icon';
+import { LogoMark } from '@/components/LogoMark';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 // ------------------------------------------------------------
 // SECTION 1: The promises (only things the system really does)
@@ -33,20 +35,20 @@ export function AuthLayout() {
     <div className="mesh-bg grain relative min-h-dvh">
       <div className="relative z-10 mx-auto grid min-h-dvh max-w-6xl grid-cols-[minmax(0,1fr)] content-start items-start gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-2 lg:content-center lg:items-center lg:gap-16">
         <section aria-label={`About ${brand.name}`}>
-          <p className="flex items-center gap-2 font-display text-h3 font-bold text-brand">
-            <Icon name="shield" size={28} weight="duotone" />
-            {brand.name}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2.5 font-display text-h3 font-extrabold tracking-tight text-brand">
+              <LogoMark size={34} decorative />
+              {brand.name}
+            </p>
+            <ThemeToggle />
+          </div>
           <h2 className="mt-5 hidden text-display lg:block">{brand.tagline}</h2>
           <ul className="mt-8 hidden gap-4 lg:grid">
             {PROMISES.map((promise) => (
-              <li key={promise.text} className="flex items-start gap-3">
-                <Icon
-                  name={promise.icon}
-                  size={24}
-                  weight="duotone"
-                  className="mt-0.5 shrink-0 text-brand"
-                />
+              <li key={promise.text} className="flex items-center gap-3">
+                <span className="ct-medal grid size-10 shrink-0 place-items-center rounded-full text-brand">
+                  <Icon name={promise.icon} size={22} weight="duotone" accent />
+                </span>
                 <span>{promise.text}</span>
               </li>
             ))}

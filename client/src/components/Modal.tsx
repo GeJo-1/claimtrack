@@ -75,7 +75,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
       }}
       className={cn(
         'm-auto w-[calc(100%-2rem)] overflow-visible border-0 bg-transparent p-0 text-ink',
-        'backdrop:bg-primary-900/55 backdrop:backdrop-blur-sm',
+        'backdrop:bg-primary-900/60 backdrop:backdrop-blur-sm',
         WIDTHS[size],
       )}
     >
@@ -84,7 +84,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
           variants={scaleIn}
           initial="hidden"
           animate="visible"
-          className="flex max-h-[85dvh] flex-col overflow-hidden rounded-hero border border-line bg-card/95 shadow-floating backdrop-blur-xl"
+          className="ct-surface flex max-h-[85dvh] flex-col overflow-hidden rounded-hero shadow-floating"
         >
           <div className="flex items-start justify-between gap-4 p-5 pb-3 sm:p-6 sm:pb-3">
             <h2 id={titleId} className="text-h3">
@@ -99,7 +99,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }: M
           </div>
           <div className="overflow-y-auto px-5 pb-5 sm:px-6">{children}</div>
           {footer ? (
-            <div className="flex flex-wrap justify-end gap-3 border-t border-line p-4 sm:px-6">
+            <div className="flex flex-wrap justify-end gap-3 border-t border-line bg-well/60 p-4 sm:px-6">
               {footer}
             </div>
           ) : null}

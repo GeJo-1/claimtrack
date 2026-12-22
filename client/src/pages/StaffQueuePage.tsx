@@ -283,7 +283,10 @@ export default function StaffQueuePage() {
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h1 className="text-h1">Claims queue</h1>
+        <div>
+          <p className="eyebrow">Staff workspace</p>
+          <h1 className="text-h1">Claims queue</h1>
+        </div>
         {data ? (
           <p role="status" className="text-ink/70">
             {data.total === 0
@@ -500,9 +503,9 @@ export default function StaffQueuePage() {
               >
                 <div
                   role="rowgroup"
-                  className="max-md:hidden md:sticky md:top-17 md:z-10 md:rounded-t-card md:border md:border-line md:bg-card"
+                  className="ct-surface max-md:hidden md:sticky md:top-17 md:z-10 md:rounded-t-card md:shadow-rest"
                 >
-                  <div role="row" className={cn(ROW_GRID, 'px-3 text-sm')}>
+                  <div role="row" className={cn(ROW_GRID, 'ct-th px-3')}>
                     <SortHeader
                       column="reference"
                       filters={filters}
@@ -544,7 +547,7 @@ export default function StaffQueuePage() {
                 </div>
                 <div
                   role="rowgroup"
-                  className="grid gap-3 md:gap-0 md:border-x md:border-line md:bg-card"
+                  className="grid gap-3 md:gap-0 md:rounded-b-card md:border md:border-t-0 md:border-line md:bg-card md:shadow-rest"
                 >
                   {data.claims.map((claim) => (
                     <ClaimRow key={claim.id} claim={claim} onChanged={queue.reload} />

@@ -66,26 +66,26 @@ export function StaffSidebar() {
     <aside
       aria-label="Staff menu"
       className={cn(
-        'sticky top-17 hidden h-[calc(100dvh-4.25rem)] shrink-0 flex-col border-r border-line bg-card/60 py-4 lg:flex',
+        'sticky top-17 hidden h-[calc(100dvh-4.25rem)] shrink-0 flex-col border-r border-line bg-linear-to-b from-card/80 to-well/70 py-4 shadow-[inset_-1px_0_0_var(--lit)] lg:flex',
         collapsed ? 'w-18 px-2' : 'w-60 px-3',
       )}
     >
       <nav aria-label="Staff pages" className="flex flex-1 flex-col gap-1">
+        <p className={cn('eyebrow mb-2 px-3', collapsed && 'sr-only')}>Workspace</p>
         {STAFF_NAV.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             title={collapsed ? item.label : undefined}
             {...(item.end ? { end: true } : {})}
-            className={({ isActive }) =>
+            className={() =>
               cn(
-                'flex min-h-11 items-center gap-3 rounded-card px-3 text-base font-semibold',
+                'ct-nav ct-nav--bar flex min-h-11 items-center gap-3 px-3 text-base font-semibold',
                 collapsed ? 'justify-center' : undefined,
-                isActive ? 'bg-brand-solid/10 text-brand' : 'text-ink/80 hover:bg-ink/5',
               )
             }
           >
-            <Icon name={item.icon} size={22} weight="duotone" />
+            <Icon name={item.icon} size={22} weight="duotone" accent />
             <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
           </NavLink>
         ))}
@@ -97,7 +97,7 @@ export function StaffSidebar() {
         aria-expanded={!collapsed}
         title={collapsed ? 'Expand menu' : 'Collapse menu'}
         className={cn(
-          'flex min-h-11 items-center gap-3 rounded-card px-3 text-base font-medium text-ink/70 hover:bg-ink/5',
+          'ct-nav flex min-h-11 items-center gap-3 px-3 text-base font-medium',
           collapsed ? 'justify-center' : undefined,
         )}
       >

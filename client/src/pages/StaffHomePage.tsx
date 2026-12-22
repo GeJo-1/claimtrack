@@ -52,9 +52,9 @@ function Tile({
 }) {
   return (
     <li className="relative rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-      <Card className="flex items-center gap-4 transition-shadow hover:shadow-raised">
-        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand/15 text-brand">
-          <Icon name={icon} size={26} weight="duotone" />
+      <Card interactive className="flex items-center gap-4">
+        <span className="ct-medal grid size-12 shrink-0 place-items-center rounded-full text-brand">
+          <Icon name={icon} size={26} weight="duotone" accent />
         </span>
         <div className="min-w-0">
           <p className="tabular text-display leading-none font-bold">{value ?? '-'}</p>
@@ -175,6 +175,7 @@ export default function StaffHomePage() {
 
   return (
     <section>
+      <p className="eyebrow">Staff workspace</p>
       <h1 className="text-h1">Dashboard</h1>
       {user ? (
         <p className="mt-1 text-ink/70">

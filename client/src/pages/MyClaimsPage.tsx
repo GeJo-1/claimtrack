@@ -63,13 +63,10 @@ function ClaimCard({ claim }: { claim: ClaimListItem }) {
 
   return (
     <li className="relative rounded-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-      <Card className="flex flex-wrap items-center gap-4 transition-shadow hover:shadow-raised">
-        <Icon
-          name={claimTypeIcon(claim.claimType?.icon)}
-          size={32}
-          weight="duotone"
-          className="shrink-0 text-brand"
-        />
+      <Card interactive className="flex flex-wrap items-center gap-4">
+        <span className="ct-medal grid size-14 shrink-0 place-items-center rounded-full text-brand">
+          <Icon name={claimTypeIcon(claim.claimType?.icon)} size={30} weight="duotone" accent />
+        </span>
         <div className="min-w-0 flex-[1_1_12rem]">
           {/* The link's invisible overlay makes the whole card clickable. */}
           <Link
@@ -124,6 +121,7 @@ export default function MyClaimsPage() {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <p className="eyebrow">Your claims</p>
           <h1 className="text-h1">My claims</h1>
           {user ? <p className="mt-1 text-ink/70">Welcome back, {user.firstName}.</p> : null}
         </div>

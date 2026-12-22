@@ -40,10 +40,23 @@ interface ToastApi {
   info: (message: string) => void;
 }
 
-const KIND_STYLE: Record<ToastKind, { icon: IconName; color: string; lifetimeMs: number }> = {
-  success: { icon: 'check', color: 'text-status-settled', lifetimeMs: 5000 },
-  error: { icon: 'warning', color: 'text-danger', lifetimeMs: 8000 },
-  info: { icon: 'info', color: 'text-status-submitted', lifetimeMs: 5000 },
+const KIND_STYLE: Record<
+  ToastKind,
+  { icon: IconName; color: string; stripe: string; lifetimeMs: number }
+> = {
+  success: {
+    icon: 'check',
+    color: 'text-status-settled',
+    stripe: 'bg-status-settled',
+    lifetimeMs: 5000,
+  },
+  error: { icon: 'warning', color: 'text-danger', stripe: 'bg-danger', lifetimeMs: 8000 },
+  info: {
+    icon: 'info',
+    color: 'text-status-submitted',
+    stripe: 'bg-status-submitted',
+    lifetimeMs: 5000,
+  },
 };
 const MAX_VISIBLE = 4;
 
@@ -97,8 +110,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0 }}
               transition={transition.base}
               role={item.kind === 'error' ? 'alert' : 'status'}
-              className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-card border border-line bg-card p-4 shadow-floating"
+              className="ct-surface pointer-events-auto relative flex w-full max-w-md items-start gap-3 overflow-hidden rounded-card py-4 pr-4 pl-5 shadow-floating"
             >
+              {/* A coloured edge shows the kind of message (the icon and words say it too). */}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 w-1.5 ${KIND_STYLE[item.kind].stripe}`}
+              />
               <Icon
                 name={KIND_STYLE[item.kind].icon}
                 size={24}

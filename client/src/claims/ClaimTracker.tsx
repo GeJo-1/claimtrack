@@ -3,7 +3,7 @@
  * FILE: client/src/claims/ClaimTracker.tsx
  * PURPOSE: The brand "thread" through the five stages of a claim, showing where it is now.
  * USED BY: client/src/pages/ClaimDetailPage.tsx
- * HOW IT WORKING (plain English): five stops joined by a line. Finished stops are filled with
+ * HOW IT WORKS (plain English): five stops joined by a line. Finished stops are filled with
  *   a tick; the current stop has an amber bead; a stop waiting on the customer shows a chat
  *   mark; a declined stop shows a cross. Meaning is always carried by an icon AND hidden text for
  *   screen readers, never by colour alone. On a phone the thread runs downward; on wider
@@ -18,8 +18,17 @@ import { cn } from '@/lib/cn';
 import { STAGES, stageStates, type StageState } from './statusJourney';
 
 const LOOK: Record<StageState, { circle: string; icon: IconName | null; hidden: string }> = {
-  done: { circle: 'bg-brand-solid text-on-primary', icon: 'check', hidden: 'Completed' },
-  current: { circle: 'border-2 border-brand bg-card', icon: null, hidden: 'Current stage' },
+  done: {
+    circle: 'bg-brand-solid text-on-primary shadow-raised',
+    icon: 'check',
+    hidden: 'Completed',
+  },
+  current: {
+    circle:
+      'border-2 border-brand bg-card shadow-[0_0_0_5px_color-mix(in_srgb,var(--brand-accent-500)_28%,transparent)]',
+    icon: null,
+    hidden: 'Current stage',
+  },
   paused: {
     circle: 'border-2 border-accent-500 bg-accent-500/20 text-ink',
     icon: 'chat',
@@ -73,7 +82,9 @@ export function ClaimTracker({ status, visited = [] }: ClaimTrackerProps) {
                 className={cn(
                   'absolute left-4.25 top-9 h-[calc(100%-2.25rem)] w-0.5',
                   'md:left-11 md:top-4.25 md:h-0.5 md:w-[calc(100%-3.25rem)]',
-                  state === 'done' ? 'bg-brand-solid' : 'bg-ink/15',
+                  state === 'done'
+                    ? 'bg-brand-solid shadow-[0_0_8px_var(--brand-primary-500)]'
+                    : 'bg-ink/15',
                 )}
               />
             )}
@@ -87,7 +98,7 @@ export function ClaimTracker({ status, visited = [] }: ClaimTrackerProps) {
               {look.icon ? (
                 <Icon name={look.icon} size={18} weight="regular" />
               ) : state === 'current' ? (
-                <span className="size-3 rounded-full bg-accent-500" />
+                <span className="size-3 rounded-full bg-accent-500 shadow-[0_0_10px_var(--brand-accent-500)]" />
               ) : (
                 index + 1
               )}

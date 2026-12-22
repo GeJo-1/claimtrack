@@ -45,8 +45,8 @@ export function ClaimTimeline({ events }: { events: ClaimEventInfo[] }) {
               className="absolute left-4.25 top-9 h-[calc(100%-2.25rem)] w-0.5 bg-ink/15"
             />
           ) : null}
-          <span className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full bg-brand/15 text-brand">
-            <Icon name={ICON_FOR_EVENT[event.type]} size={18} weight="duotone" />
+          <span className="ct-medal relative z-10 grid size-9 shrink-0 place-items-center rounded-full text-brand">
+            <Icon name={ICON_FOR_EVENT[event.type]} size={18} weight="duotone" accent />
           </span>
           <div className="min-w-0 pt-1">
             <p className="wrap-break-word font-medium">{event.message}</p>

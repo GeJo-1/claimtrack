@@ -18,6 +18,8 @@ import { homeFor } from '@/auth/homeFor';
 import { brand } from '@/brand.config';
 import { Icon } from '@/components/Icon';
 import { LinkButton } from '@/components/LinkButton';
+import { LogoMark } from '@/components/LogoMark';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 // ------------------------------------------------------------
 // SECTION 1: Header buttons that depend on who is visiting
@@ -89,9 +91,9 @@ export function PublicLayout() {
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-6 sm:px-6">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2 font-display text-lg font-bold text-brand sm:text-h3"
+            className="flex shrink-0 items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-brand sm:text-h3"
           >
-            <Icon name="shield" size={26} weight="duotone" />
+            <LogoMark size={30} decorative />
             {brand.name}
           </Link>
 
@@ -101,7 +103,7 @@ export function PublicLayout() {
               <a
                 key={section.href}
                 href={section.href}
-                className="flex min-h-11 items-center rounded-full px-4 font-semibold text-ink/80 hover:bg-ink/5"
+                className="ct-nav flex min-h-11 items-center px-4 font-semibold"
               >
                 {section.label}
               </a>
@@ -109,6 +111,7 @@ export function PublicLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <HeaderActions />
             {/* Phones and tablets: a button that opens the same links in a panel. */}
             <button
@@ -117,7 +120,7 @@ export function PublicLayout() {
               aria-controls={panelId}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMenuOpen((open) => !open)}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-edge bg-card text-ink shadow-rest lg:hidden"
+              className="ct-btn ct-btn--secondary inline-flex size-11 shrink-0 items-center justify-center lg:hidden"
             >
               <Icon name={menuOpen ? 'menuClose' : 'menu'} size={22} />
             </button>
