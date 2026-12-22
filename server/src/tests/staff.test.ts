@@ -52,6 +52,7 @@ type QueueRow = {
   status: string;
   priority: string;
   assignedOfficer: { id: string } | null;
+  ageDays: number | null;
 };
 const rowsOf = (body: unknown): QueueRow[] => (body as { claims: QueueRow[] }).claims;
 
@@ -163,6 +164,8 @@ describe('queue', () => {
       mine: expect.any(Number),
       byStatus: expect.any(Object),
     });
+    // The age in whole days is worked out by the server; a claim submitted a moment ago is 0.
+    expect(rows.find((row) => row.id === claimA.id)?.ageDays).toBe(0);
     expect(rows[0]).toMatchObject({
       claimType: { code: expect.any(String), name: expect.any(String) },
       customer: { firstName: expect.any(String), lastName: expect.any(String) },

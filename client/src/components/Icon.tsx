@@ -42,6 +42,11 @@ import {
   Scales,
   List,
   X,
+  CaretDown,
+  CaretUp,
+  ListChecks,
+  SidebarSimple,
+  SquaresFour,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
@@ -81,6 +86,11 @@ const ICONS = {
   theft: Detective,
   menu: List,
   menuClose: X,
+  caretDown: CaretDown,
+  caretUp: CaretUp,
+  dashboard: SquaresFour,
+  queue: ListChecks,
+  sidebar: SidebarSimple,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;

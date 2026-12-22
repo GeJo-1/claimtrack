@@ -74,6 +74,8 @@ async function auditRefusal(
     await auditPermissionDenied(user, res, `${what} refused: not the handling officer`, claimId);
 }
 
+const DAY_MS = 86_400_000;
+
 const STAFF_SCOPE = claimScope({ kind: 'staff' });
 const OPEN = [...OPEN_STATUSES];
 
@@ -125,8 +127,17 @@ staffRouter.get(
     const byStatus: Record<string, number> = {};
     for (const row of byStatusRows) byStatus[row.status] = row._count._all;
 
+    // How many whole days each claim has waited since it was submitted (the screen only draws it).
+    const now = Date.now();
+    const rows = claims.map((claim) => ({
+      ...claim,
+      ageDays: claim.submittedAt
+        ? Math.max(Math.floor((now - claim.submittedAt.getTime()) / DAY_MS), 0)
+        : null,
+    }));
+
     res.json({
-      claims,
+      claims: rows,
       total,
       page: query.page,
       pageSize: query.pageSize,

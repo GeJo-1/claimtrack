@@ -43,9 +43,12 @@ import StartClaimPage from '@/pages/StartClaimPage';
 import NotificationsPage from '@/pages/NotificationsPage';
 
 // ------------------------------------------------------------
-// Pages: staff and admin (temporary placeholders until Stage 5)
+// Pages: staff and admin
 // ------------------------------------------------------------
-import { AdminHomePage, StaffHomePage } from '@/pages/HomePlaceholders';
+import { AdminHomePage } from '@/pages/HomePlaceholders';
+import StaffClaimPage from '@/pages/StaffClaimPage';
+import StaffHomePage from '@/pages/StaffHomePage';
+import StaffQueuePage from '@/pages/StaffQueuePage';
 
 // ------------------------------------------------------------
 // Pages: development only
@@ -86,6 +89,8 @@ export function AppRoutes() {
           {/* Staff: claims officers and supervisors */}
           <Route element={<RequireRole roles={['CLAIMS_OFFICER', 'SUPERVISOR']} />}>
             <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/claims" element={<StaffQueuePage />} />
+            <Route path="/staff/claims/:id" element={<StaffClaimPage />} />
           </Route>
 
           {/* Administrators */}

@@ -1,89 +1,29 @@
 /**
  * ============================================================
  * FILE: client/src/pages/HomePlaceholders.tsx
- * PURPOSE: TEMPORARY home pages for each role, until the real ones are built.
+ * PURPOSE: TEMPORARY home page for the administrator, until the real one is built.
  * USED BY: client/src/AppRoutes.tsx
- * HOW IT WORKS (plain English): each page greets the person and asks the server for the claims
- *   they are allowed to see. That proves the whole chain works end to end: cookie, role check,
- *   database, and what each role is allowed to see. Replaced in Step 4.6 (customer) and Stage 5
- *   (staff and administrator).
- * RELATED REQUIREMENT: Section 4 (roles); Section 5.3 (claim list)
+ * HOW IT WORKS (plain English): greets the administrator and says what is coming. The customer
+ *   home is MyClaimsPage and the staff home is StaffHomePage (the work dashboard); this last
+ *   placeholder is replaced when the administration pages are built.
+ * RELATED REQUIREMENT: Section 4 (roles)
  * ============================================================
  */
 
-import type { ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
-import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
-import { useApiData } from '@/lib/useApiData';
-
-type ClaimRow = {
-  id: string;
-  reference: string | null;
-  status: string;
-  claimType?: { name: string };
-};
-
-function Page({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h1 className="text-h1">{title}</h1>
-      <div className="mt-4 grid gap-4">{children}</div>
-    </section>
-  );
-}
-
-function Loading() {
-  return (
-    <p role="status" className="flex items-center gap-2 text-ink/70">
-      <Icon name="clock" /> Loading…
-    </p>
-  );
-}
-
-function Problem({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-card border border-danger/40 bg-danger/10 p-4 text-danger"
-    >
-      <Icon name="warning" weight="duotone" />
-      <span className="font-medium">{message}</span>
-      <Button variant="secondary" onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-/** Officer and supervisor home. */
-export function StaffHomePage() {
-  const { user } = useAuth();
-  const claims = useApiData<{ claims: ClaimRow[] }>('/claims');
-
-  return (
-    <Page title="Claims workspace">
-      <p className="text-ink/70">
-        Signed in as {user?.firstName}. The workspace itself is built in Stage 5.
-      </p>
-      {claims.loading ? <Loading /> : null}
-      {claims.error ? <Problem message={claims.error.message} onRetry={claims.reload} /> : null}
-      {claims.data ? (
-        <p>The server returned {claims.data.claims.length} submitted claims for you to work on.</p>
-      ) : null}
-    </Page>
-  );
-}
 
 /** Administrator home. */
 export function AdminHomePage() {
   const { user } = useAuth();
   return (
-    <Page title="Administration">
-      <p className="text-ink/70">
-        Signed in as {user?.firstName}. User management, settings and the audit log are built in
-        Stage 5. Administrators never see claim contents.
-      </p>
-    </Page>
+    <section>
+      <h1 className="text-h1">Administration</h1>
+      <div className="mt-4 grid gap-4">
+        <p className="text-ink/70">
+          Signed in as {user?.firstName}. User management, settings and the audit log are built in a
+          later step. Administrators never see claim contents.
+        </p>
+      </div>
+    </section>
   );
 }

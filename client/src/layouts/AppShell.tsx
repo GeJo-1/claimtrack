@@ -4,7 +4,8 @@
  * PURPOSE: The frame around every signed-in page: header, navigation, sign-out.
  * USED BY: client/src/AppRoutes.tsx
  * HOW IT WORKS (plain English): 1) the navigation shows only the links for the person's role
- *   2) a "skip to main content" link helps keyboard users 3) signing out tells the server (which
+ *   2) officers and supervisors also get a collapsible left sidebar on wide screens (StaffSidebar)
+ *   with a wider work area; a "skip to main content" link helps keyboard users 3) signing out tells the server (which
  *   ends the session), then the guards send the person to the sign-in page. Later steps add
  *   links to NAV_BY_ROLE as the pages are built.
  * RELATED REQUIREMENT: Section 4 (roles); Goal 2 (accessibility)
@@ -18,22 +19,23 @@ import { useAuth } from '@/auth/AuthContext';
 import { homeFor } from '@/auth/homeFor';
 import { brand } from '@/brand.config';
 import { Button } from '@/components/Button';
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { useToast } from '@/components/Toast';
 import { messageFor } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { NotificationBell } from '@/notifications/NotificationBell';
 import { NotificationsProvider } from '@/notifications/NotificationsProvider';
+import { STAFF_NAV, StaffSidebar, type StaffNavItem } from './StaffSidebar';
 
 // ------------------------------------------------------------
 // SECTION 1: Navigation by role
 // ------------------------------------------------------------
-type NavItem = { to: string; label: string; icon: IconName };
+type NavItem = StaffNavItem;
 
 const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   CUSTOMER: [{ to: '/claims', label: 'My claims', icon: 'clipboard' }],
-  CLAIMS_OFFICER: [{ to: '/staff', label: 'Claims workspace', icon: 'clipboard' }],
-  SUPERVISOR: [{ to: '/staff', label: 'Claims workspace', icon: 'clipboard' }],
+  CLAIMS_OFFICER: STAFF_NAV,
+  SUPERVISOR: STAFF_NAV,
   ADMIN: [{ to: '/admin', label: 'Administration', icon: 'shield' }],
 };
 
@@ -47,6 +49,8 @@ function ShellFrame() {
   const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
   if (!user) return null; // the guards make sure this never happens
+  // Officers and supervisors get a left sidebar on wide screens; everyone else keeps the top menu.
+  const isStaff = user.role === 'CLAIMS_OFFICER' || user.role === 'SUPERVISOR';
 
   async function handleSignOut(): Promise<void> {
     setSigningOut(true);
@@ -80,12 +84,16 @@ function ShellFrame() {
 
           <nav
             aria-label="Main"
-            className="order-last flex w-full gap-1 overflow-x-auto sm:order-0 sm:w-auto sm:flex-1"
+            className={cn(
+              'order-last flex w-full gap-1 overflow-x-auto sm:order-0 sm:w-auto sm:flex-1',
+              isStaff ? 'lg:hidden' : undefined,
+            )}
           >
             {NAV_BY_ROLE[user.role].map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
+                {...(item.end ? { end: true } : {})}
                 className={({ isActive }) =>
                   cn(
                     'flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-semibold whitespace-nowrap',
@@ -121,13 +129,27 @@ function ShellFrame() {
         </div>
       </header>
 
-      <main
-        id="main"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
-      >
-        <Outlet />
-      </main>
+      {isStaff ? (
+        // Staff: the sidebar and a wider work area (calm and dense, for tables).
+        <div className="mx-auto flex w-full max-w-360 flex-1 items-start">
+          <StaffSidebar />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
+          >
+            <Outlet />
+          </main>
+        </div>
+      ) : (
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8"
+        >
+          <Outlet />
+        </main>
+      )}
 
       <footer className="border-t border-line py-4 text-center text-sm text-ink/70">
         Demonstration system. Synthetic data only.
