@@ -5,7 +5,8 @@
  * USED BY: client/src/AppRoutes.tsx
  * HOW IT WORKS (plain English): 1) the navigation shows only the links for the person's role
  *   2) officers and supervisors also get a collapsible left sidebar on wide screens (StaffSidebar)
- *   with a wider work area; a "skip to main content" link helps keyboard users 3) signing out tells the server (which
+ *   with a wider work area (supervisors also see their approvals and assignment pages)
+ *   a "skip to main content" link helps keyboard users 3) signing out tells the server (which
  *   ends the session), then the guards send the person to the sign-in page. Later steps add
  *   links to NAV_BY_ROLE as the pages are built.
  * RELATED REQUIREMENT: Section 4 (roles); Goal 2 (accessibility)
@@ -27,7 +28,7 @@ import { messageFor } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { NotificationBell } from '@/notifications/NotificationBell';
 import { NotificationsProvider } from '@/notifications/NotificationsProvider';
-import { STAFF_NAV, StaffSidebar, type StaffNavItem } from './StaffSidebar';
+import { STAFF_NAV, StaffSidebar, SUPERVISOR_MENU, type StaffNavItem } from './StaffSidebar';
 
 // ------------------------------------------------------------
 // SECTION 1: Navigation by role
@@ -37,7 +38,7 @@ type NavItem = StaffNavItem;
 const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   CUSTOMER: [{ to: '/claims', label: 'My claims', icon: 'clipboard' }],
   CLAIMS_OFFICER: STAFF_NAV,
-  SUPERVISOR: STAFF_NAV,
+  SUPERVISOR: SUPERVISOR_MENU,
   ADMIN: [{ to: '/admin', label: 'Administration', icon: 'shield' }],
 };
 
@@ -134,7 +135,7 @@ function ShellFrame() {
       {isStaff ? (
         // Staff: the sidebar and a wider work area (calm and dense, for tables).
         <div className="mx-auto flex w-full max-w-360 flex-1 items-start">
-          <StaffSidebar />
+          <StaffSidebar items={NAV_BY_ROLE[user.role]} />
           <main
             id="main"
             tabIndex={-1}

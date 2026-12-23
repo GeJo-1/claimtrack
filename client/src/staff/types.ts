@@ -187,3 +187,34 @@ export type WorkspaceClaim = {
   internalNotes: WorkspaceNote[];
   decisions: WorkspaceDecision[];
 };
+
+// ------------------------------------------------------------
+// Supervisor pages (decision approvals)
+// ------------------------------------------------------------
+
+/** One recommendation that is waiting for a supervisor's final answer. */
+export type ApprovalItem = {
+  /** The decision's own id. */
+  id: string;
+  recommendation: 'APPROVE' | 'DECLINE';
+  recommendationReason: string;
+  recommendedAt: string;
+  /** Whole days since the recommendation was made (calculated by the server). */
+  waitingDays: number;
+  recommendedBy: { firstName: string; lastName: string };
+  claim: {
+    id: string;
+    reference: string | null;
+    priority: ClaimPriority;
+    estimatedLossGhs: string | null;
+    claimType: { code: string; name: string; icon: string | null };
+    customer: { firstName: string; lastName: string };
+    assignedOfficer: { id: string; firstName: string; lastName: string } | null;
+  };
+};
+
+export type ApprovalsResponse = {
+  approvals: ApprovalItem[];
+  /** All waiting recommendations, which can be more than the list shows (the server caps it at 100). */
+  total: number;
+};

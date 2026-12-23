@@ -15,7 +15,9 @@
  *   5) the officer handling a claim (or a supervisor) can change its status, ask the customer
  *   for more information and add internal notes; every one of those writes an audit entry
  *   6) an officer RECOMMENDS a decision with a reason; only a supervisor can give the final answer
- *   (approve, decline or send back) 7) unfinished drafts never appear anywhere in this file.
+ *   (approve, decline or send back) 7) unfinished drafts never appear anywhere in this file
+ *   8) the approvals list (supervisors only) shows every recommendation still waiting for a final answer,
+ *   oldest first, so the longest wait is on top.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
@@ -177,6 +179,62 @@ staffRouter.get(
         openClaims: openByOfficer.get(person.id) ?? 0,
       })),
     });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2b: Decisions waiting for a supervisor
+// What it does: lists recommendations that have no final answer yet, oldest first, with enough
+//   facts to choose which to open (the supervisor gives the answer inside the claim workspace).
+// Why: only people allowed to give the final answer may see this list ("decision:resolve").
+//   The list is capped at 100, and "total" tells the screen if more exist.
+// ------------------------------------------------------------
+const APPROVALS_LIMIT = 100;
+
+staffRouter.get(
+  '/approvals',
+  requirePermission('decision:resolve'),
+  asyncHandler(async (_req, res) => {
+    const where = {
+      resolvedAt: null,
+      claim: { ...STAFF_SCOPE, status: 'DECISION_PENDING' as const },
+    };
+
+    const [pending, total] = await Promise.all([
+      prisma.decision.findMany({
+        where,
+        orderBy: { recommendedAt: 'asc' },
+        take: APPROVALS_LIMIT,
+        select: {
+          id: true,
+          recommendation: true,
+          recommendationReason: true,
+          recommendedAt: true,
+          recommendedBy: { select: { firstName: true, lastName: true } },
+          claim: {
+            select: {
+              id: true,
+              reference: true,
+              priority: true,
+              estimatedLossGhs: true,
+              claimType: { select: { code: true, name: true, icon: true } },
+              customer: { select: { firstName: true, lastName: true } },
+              assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
+            },
+          },
+        },
+      }),
+      prisma.decision.count({ where }),
+    ]);
+
+    // How many whole days each recommendation has been waiting (the screen only draws it).
+    const now = Date.now();
+    const approvals = pending.map((item) => ({
+      ...item,
+      waitingDays: Math.max(Math.floor((now - item.recommendedAt.getTime()) / DAY_MS), 0),
+    }));
+
+    res.json({ approvals, total });
   }),
 );
 

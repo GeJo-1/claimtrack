@@ -8,6 +8,7 @@
  *   2) Signed-out pages (sign in, register): GuestOnly sends signed-in people away from them.
  *   3) Signed-in pages: RequireRole checks the person is signed in, then a second RequireRole
  *      checks their role. These sit inside the app shell (header and navigation).
+ *   Supervisor-only pages sit inside the staff group behind one more RequireRole check.
  *   Anything unknown shows the "not found" page. Later steps add routes to each group.
  * RELATED REQUIREMENT: Section 4 (roles)
  * ============================================================
@@ -46,6 +47,8 @@ import NotificationsPage from '@/pages/NotificationsPage';
 // Pages: staff and admin
 // ------------------------------------------------------------
 import { AdminHomePage } from '@/pages/HomePlaceholders';
+import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
+import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
 import StaffClaimPage from '@/pages/StaffClaimPage';
 import StaffHomePage from '@/pages/StaffHomePage';
 import StaffQueuePage from '@/pages/StaffQueuePage';
@@ -91,6 +94,12 @@ export function AppRoutes() {
             <Route path="/staff" element={<StaffHomePage />} />
             <Route path="/staff/claims" element={<StaffQueuePage />} />
             <Route path="/staff/claims/:id" element={<StaffClaimPage />} />
+
+            {/* Supervisors only: give final answers and hand claims to officers */}
+            <Route element={<RequireRole roles={['SUPERVISOR']} />}>
+              <Route path="/staff/approvals" element={<DecisionApprovalsPage />} />
+              <Route path="/staff/assignments" element={<AssignmentBoardPage />} />
+            </Route>
           </Route>
 
           {/* Administrators */}
