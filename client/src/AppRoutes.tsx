@@ -49,7 +49,9 @@ import NotificationsPage from '@/pages/NotificationsPage';
 import { AdminHomePage } from '@/pages/HomePlaceholders';
 import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
 import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
+import StaffActivityPage from '@/pages/StaffActivityPage';
 import StaffClaimPage from '@/pages/StaffClaimPage';
+import StaffDocumentPage from '@/pages/StaffDocumentPage';
 import StaffHomePage from '@/pages/StaffHomePage';
 import StaffQueuePage from '@/pages/StaffQueuePage';
 
@@ -94,6 +96,8 @@ export function AppRoutes() {
             <Route path="/staff" element={<StaffHomePage />} />
             <Route path="/staff/claims" element={<StaffQueuePage />} />
             <Route path="/staff/claims/:id" element={<StaffClaimPage />} />
+            <Route path="/staff/claims/:id/documents/:documentId" element={<StaffDocumentPage />} />
+            <Route path="/staff/activity" element={<StaffActivityPage />} />
 
             {/* Supervisors only: give final answers and hand claims to officers */}
             <Route element={<RequireRole roles={['SUPERVISOR']} />}>

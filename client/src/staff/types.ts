@@ -218,3 +218,24 @@ export type ApprovalsResponse = {
   /** All waiting recommendations, which can be more than the list shows (the server caps it at 100). */
   total: number;
 };
+
+// ------------------------------------------------------------
+// My activity (a person's own recent actions)
+// ------------------------------------------------------------
+
+/** One thing the signed-in person did, taken from the audit log. */
+export type ActivityEntry = {
+  id: number;
+  createdAt: string;
+  /** The audit action code, such as "NOTE_ADDED". */
+  action: string;
+  claimId: string | null;
+  claimReference: string | null;
+  detail: string | null;
+};
+
+export type ActivityResponse = {
+  activity: ActivityEntry[];
+  /** How many of each action the person did in the last 7 days. */
+  lastSevenDays: Record<string, number>;
+};

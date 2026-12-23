@@ -34,6 +34,7 @@ export type StaffNavItem = {
 export const STAFF_NAV: StaffNavItem[] = [
   { to: '/staff', label: 'Dashboard', icon: 'dashboard', end: true },
   { to: '/staff/claims', label: 'Claims queue', icon: 'queue' },
+  { to: '/staff/activity', label: 'My activity', icon: 'clock' },
 ];
 
 /** The extra pages only a supervisor sees (the server refuses everyone else as well). */

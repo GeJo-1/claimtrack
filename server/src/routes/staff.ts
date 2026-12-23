@@ -17,16 +17,20 @@
  *   6) an officer RECOMMENDS a decision with a reason; only a supervisor can give the final answer
  *   (approve, decline or send back) 7) unfinished drafts never appear anywhere in this file
  *   8) the approvals list (supervisors only) shows every recommendation still waiting for a final answer,
- *   oldest first, so the longest wait is on top.
+ *   oldest first, so the longest wait is on top 9) staff can open an uploaded file in the browser
+ *   (pictures and PDFs only; every opening is audited) 10) "my activity" lists the signed-in person's own
+ *   recent actions from the audit log, never anyone else's.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
 
+import { access } from 'node:fs/promises';
 import {
   addNoteSchema,
   assignClaimSchema,
   can,
   changeStatusSchema,
+  claimDocumentParamsSchema,
   claimIdParamsSchema,
   OPEN_STATUSES,
   recommendDecisionSchema,
@@ -43,9 +47,11 @@ import {
   type ResolveDecisionInput,
 } from '@claimtrack/shared';
 import { Router, type Response } from 'express';
+import { actorFromUser, writeAudit } from '../audit/writeAudit';
 import { claimScope } from '../auth/claimAccess';
 import { prisma } from '../db/prisma';
-import { AppError, notFound } from '../errors/AppError';
+import { storedFilePath } from '../documents/storage';
+import { AppError, conflict, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { auditPermissionDenied, requirePermission, requireUser } from '../middleware/authorize';
 import { parseOrThrow, validateBody } from '../middleware/validate';
@@ -235,6 +241,115 @@ staffRouter.get(
     }));
 
     res.json({ approvals, total });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2c: Opening an uploaded file (the document viewer)
+// What it does: sends one file of a claim to the browser so staff can read it on screen.
+// Why: 1) the claim is loaded with the staff rule (drafts are refused and audited) and the file
+//      must belong to THAT claim 2) only pictures and PDFs are shown inline; anything else is
+//      refused here and can still be saved through the normal download route 3) the headers
+//      stop the browser from guessing a different type or running anything inside the file
+//      4) every opening writes an audit entry (the DOCUMENT_DOWNLOADED action, worded "Viewed").
+// ------------------------------------------------------------
+const INLINE_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/png'];
+
+staffRouter.get(
+  '/claims/:id/documents/:documentId/file',
+  requirePermission('claim:view:any'),
+  asyncHandler(async (req, res, next) => {
+    const { id, documentId } = parseOrThrow(claimDocumentParamsSchema, req.params);
+    const { user, claim } = await loadStaffClaim(req, res, id);
+
+    // The file must belong to this claim: an id from another claim finds nothing.
+    const document = await prisma.claimDocument.findFirst({
+      where: { id: documentId, claimId: id },
+      select: { id: true, originalName: true, storedName: true, mimeType: true },
+    });
+    if (!document) throw notFound('We could not find that document.');
+    if (!INLINE_TYPES.includes(document.mimeType))
+      throw conflict('This file type cannot be shown on screen. Please download it.');
+
+    const filePath = storedFilePath(document.storedName);
+    try {
+      await access(filePath);
+    } catch {
+      throw notFound('This document is not available right now.');
+    }
+
+    await writeAudit(prisma, {
+      action: 'DOCUMENT_DOWNLOADED',
+      actor: actorFromUser(user),
+      claimId: id,
+      ...(claim.reference ? { claimReference: claim.reference } : {}),
+      entityType: 'ClaimDocument',
+      entityId: document.id,
+      detail: `Viewed "${document.originalName}" (request ${requestIdOf(res.locals)})`,
+    });
+
+    res.sendFile(
+      filePath,
+      {
+        dotfiles: 'allow',
+        headers: {
+          'Content-Type': document.mimeType,
+          'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(document.originalName)}`,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, no-store',
+        },
+      },
+      (error) => {
+        if (error && !res.headersSent) next(error);
+      },
+    );
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2d: My activity
+// What it does: the signed-in person's own recent actions (what they changed or opened), newest
+//   first, plus how many they did in the last 7 days.
+// Why: it reads the audit log but ONLY rows made by this person, so nobody sees anyone else's
+//   actions here (the full audit log stays with supervisors and administrators). Sign-in and
+//   sign-out entries are left out; they are about the session, not about claim work.
+// ------------------------------------------------------------
+const ACTIVITY_LIMIT = 100;
+const SESSION_ACTIONS = ['LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT'] as const;
+
+staffRouter.get(
+  '/activity',
+  requirePermission('claim:view:any'),
+  asyncHandler(async (req, res) => {
+    const user = requireUser(req);
+    const mine = { actorId: user.id, action: { notIn: [...SESSION_ACTIONS] } };
+    const weekAgo = new Date(Date.now() - 7 * DAY_MS);
+
+    const [entries, week] = await Promise.all([
+      prisma.auditLog.findMany({
+        where: mine,
+        orderBy: { id: 'desc' },
+        take: ACTIVITY_LIMIT,
+        select: {
+          id: true,
+          createdAt: true,
+          action: true,
+          claimId: true,
+          claimReference: true,
+          detail: true,
+        },
+      }),
+      prisma.auditLog.groupBy({
+        by: ['action'],
+        where: { ...mine, createdAt: { gte: weekAgo } },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const lastSevenDays: Record<string, number> = {};
+    for (const row of week) lastSevenDays[row.action] = row._count._all;
+
+    res.json({ activity: entries, lastSevenDays });
   }),
 );
 

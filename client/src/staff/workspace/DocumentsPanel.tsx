@@ -7,17 +7,21 @@
  *   one file, worked out by the server 2) each checklist line says "Received" or "Missing" in
  *   words and with an icon, never colour alone 3) below, every uploaded file is listed with its size,
  *   who sent it and when, and which checklist line (or information request) it belongs to.
- *   Opening a file is added with the document viewer step.
+ *   4) each file has "View" (opens the document viewer page, for pictures and PDFs) and "Download".
  * RELATED REQUIREMENT: Section 5.3 (documents and completeness score); Goal 2 (not colour alone)
  * ============================================================
  */
 
+import { Link } from 'react-router';
 import { Icon } from '@/components/Icon';
 import { cn } from '@/lib/cn';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { fullName } from '../format';
 import type { WorkspaceClaim, WorkspaceDocument } from '../types';
 import { Panel } from './Panel';
+
+/** File types the viewer can show on screen (the server enforces the same list). */
+const VIEWABLE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 function whereFrom(doc: WorkspaceDocument, claim: WorkspaceClaim): string {
   if (doc.informationRequestId) return 'Reply to a request for information';
@@ -124,6 +128,24 @@ export function DocumentsPanel({ claim }: { claim: WorkspaceClaim }) {
                   <p className="text-sm text-ink/70">
                     {fullName(doc.uploadedBy)} · {formatDateTime(doc.createdAt)}
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+                    {VIEWABLE_TYPES.includes(doc.mimeType) ? (
+                      <Link
+                        to={`/staff/claims/${claim.id}/documents/${doc.id}`}
+                        aria-label={`View ${doc.originalName}`}
+                        className="text-brand underline-offset-2 hover:underline"
+                      >
+                        View
+                      </Link>
+                    ) : null}
+                    <a
+                      href={`/api/claims/${claim.id}/documents/${doc.id}/download`}
+                      aria-label={`Download ${doc.originalName}`}
+                      className="text-brand underline-offset-2 hover:underline"
+                    >
+                      Download
+                    </a>
+                  </div>
                 </div>
               </li>
             ))}
