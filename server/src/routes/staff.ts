@@ -19,7 +19,8 @@
  *   8) the approvals list (supervisors only) shows every recommendation still waiting for a final answer,
  *   oldest first, so the longest wait is on top 9) staff can open an uploaded file in the browser
  *   (pictures and PDFs only; every opening is audited) 10) "my activity" lists the signed-in person's own
- *   recent actions from the audit log, never anyone else's.
+ *   recent actions from the audit log, never anyone else's 11) the management dashboard figures
+ *   (supervisors and administrators), all counted from the real claim records.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
@@ -50,6 +51,7 @@ import { Router, type Response } from 'express';
 import { actorFromUser, writeAudit } from '../audit/writeAudit';
 import { claimScope } from '../auth/claimAccess';
 import { prisma } from '../db/prisma';
+import { buildDashboard } from '../dashboard/buildDashboard';
 import { storedFilePath } from '../documents/storage';
 import { AppError, conflict, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
@@ -350,6 +352,54 @@ staffRouter.get(
     for (const row of week) lastSevenDays[row.action] = row._count._all;
 
     res.json({ activity: entries, lastSevenDays });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2e: The management dashboard
+// What it does: every figure on the /manage screen, in one answer.
+// Why: only people with the "dashboard:view" permission (supervisors and administrators) may ask.
+//   All submitted claims are read in ONE query, so the figures always agree with each other;
+//   buildDashboard() does the counting (and is tested on its own).
+// ------------------------------------------------------------
+staffRouter.get(
+  '/dashboard',
+  requirePermission('dashboard:view'),
+  asyncHandler(async (_req, res) => {
+    const [rows, staff] = await Promise.all([
+      prisma.claim.findMany({
+        where: STAFF_SCOPE,
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          priority: true,
+          submittedAt: true,
+          statusChangedAt: true,
+          claimType: { select: { code: true, name: true } },
+          assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
+        },
+      }),
+      prisma.user.findMany({
+        where: { role: { in: ['CLAIMS_OFFICER', 'SUPERVISOR'] } },
+        select: { id: true, firstName: true, lastName: true, role: true, status: true },
+      }),
+    ]);
+
+    const people = staff.flatMap((person) =>
+      person.role === 'CLAIMS_OFFICER' || person.role === 'SUPERVISOR'
+        ? [
+            {
+              id: person.id,
+              firstName: person.firstName,
+              lastName: person.lastName,
+              role: person.role,
+              active: person.status === 'ACTIVE',
+            },
+          ]
+        : [],
+    );
+    res.json(buildDashboard(rows, people, new Date()));
   }),
 );
 

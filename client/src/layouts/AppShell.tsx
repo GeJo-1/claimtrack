@@ -39,7 +39,10 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   CUSTOMER: [{ to: '/claims', label: 'My claims', icon: 'clipboard' }],
   CLAIMS_OFFICER: STAFF_NAV,
   SUPERVISOR: SUPERVISOR_MENU,
-  ADMIN: [{ to: '/admin', label: 'Administration', icon: 'shield' }],
+  ADMIN: [
+    { to: '/admin', label: 'Administration', icon: 'shield' },
+    { to: '/manage', label: 'Management', icon: 'dashboard', end: true },
+  ],
 };
 
 // ------------------------------------------------------------
