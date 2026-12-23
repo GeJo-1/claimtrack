@@ -9,7 +9,15 @@
  * ============================================================
  */
 
-import type { ClaimStatus, StaffQueueQuery } from '@claimtrack/shared';
+import type {
+  ClaimStatus,
+  DecisionRecommendation,
+  DecisionResolution,
+  Role,
+  StaffActions,
+  StaffQueueQuery,
+} from '@claimtrack/shared';
+import type { ClaimEventKind } from '@/claims/types';
 
 export type ClaimPriority = NonNullable<StaffQueueQuery['priority']>;
 
@@ -52,4 +60,130 @@ export type OfficerInfo = {
   lastName: string;
   role: 'CLAIMS_OFFICER' | 'SUPERVISOR';
   openClaims: number;
+};
+
+// ------------------------------------------------------------
+// The claim workspace (GET /api/staff/claims/:id)
+// ------------------------------------------------------------
+
+/** A person's name as the server sends it. */
+export type PersonName = { firstName: string; lastName: string };
+
+/** A person's name and role (who did something). */
+export type PersonWithRole = PersonName & { role: Role };
+
+/** One line of the document checklist for the claim's type. */
+export type ChecklistItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  isRequired: boolean;
+  /** How many files the customer has attached to this line. */
+  fileCount: number;
+};
+
+export type WorkspaceDocument = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** The checklist line this file was attached to, if any. */
+  requiredDocumentId: string | null;
+  /** Set when the file was sent in reply to an information request. */
+  informationRequestId: string | null;
+  uploadedBy: PersonWithRole;
+};
+
+export type WorkspaceEvent = {
+  id: string;
+  type: ClaimEventKind;
+  message: string;
+  /** False for internal events (staff notes, assignments) that the customer never sees. */
+  visibleToCustomer: boolean;
+  fromStatus: ClaimStatus | null;
+  toStatus: ClaimStatus | null;
+  createdAt: string;
+  actor: PersonWithRole | null;
+};
+
+export type InformationRequestState = 'OPEN' | 'RESPONDED' | 'CANCELLED';
+
+export type WorkspaceInfoRequest = {
+  id: string;
+  message: string;
+  requestedItems: string[];
+  /** A date, or null when no reply-by date was set. */
+  replyByDate: string | null;
+  status: InformationRequestState;
+  response: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+  requestedBy: PersonName;
+};
+
+export type WorkspaceNote = {
+  id: string;
+  body: string;
+  createdAt: string;
+  author: PersonName & { id: string };
+};
+
+export type WorkspaceDecision = {
+  id: string;
+  recommendation: DecisionRecommendation;
+  recommendationReason: string;
+  recommendedAt: string;
+  recommendedBy: PersonName;
+  /** Null while the supervisor has not answered yet. */
+  resolution: DecisionResolution | null;
+  resolutionReason: string | null;
+  customerFacingReason: string | null;
+  resolvedAt: string | null;
+  resolvedBy: PersonName | null;
+};
+
+export type WorkspaceAuditEntry = {
+  id: number;
+  createdAt: string;
+  action: string;
+  actorLabel: string;
+  actorRole: string | null;
+  detail: string | null;
+};
+
+/** Everything the workspace screen shows about one claim. */
+export type WorkspaceClaim = {
+  id: string;
+  reference: string | null;
+  status: ClaimStatus;
+  priority: ClaimPriority;
+  policyNumber: string | null;
+  incidentDate: string | null;
+  incidentLocation: string | null;
+  incidentDescription: string | null;
+  vehicleRegistration: string | null;
+  estimatedLossGhs: string | null;
+  createdAt: string;
+  submittedAt: string | null;
+  statusChangedAt: string;
+  liabilityAdmittedAt: string | null;
+  dischargeVoucherSignedAt: string | null;
+  settlementRecordedAt: string | null;
+  closedAt: string | null;
+  claimType: { code: string; name: string; icon: string | null };
+  checklist: {
+    items: ChecklistItem[];
+    completeness: { required: number; received: number; percent: number };
+  };
+  actions: StaffActions;
+  canViewAudit: boolean;
+  auditHistory: WorkspaceAuditEntry[];
+  customer: PersonName & { id: string; email: string; phone: string | null };
+  assignedOfficer: (PersonName & { id: string }) | null;
+  documents: WorkspaceDocument[];
+  events: WorkspaceEvent[];
+  informationRequests: WorkspaceInfoRequest[];
+  internalNotes: WorkspaceNote[];
+  decisions: WorkspaceDecision[];
 };
