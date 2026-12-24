@@ -36,7 +36,9 @@ const DATA: DashboardData = {
     unassigned: 2,
     awaitingDecision: 1,
     waitingOnCustomer: 1,
+    atRisk: 3,
   },
+  sla: { green: 1, amber: 1, red: 1, overdue: 1 },
   byStatus: [
     { status: 'SUBMITTED', count: 2 },
     { status: 'UNDER_REVIEW', count: 1 },
@@ -123,6 +125,7 @@ describe('ManagementDashboardPage', () => {
     expect(within(figures).getByText('Days since submission')).toBeInTheDocument();
     expect(within(figures).getAllByText('7.8').length).toBeGreaterThan(0);
     expect(within(figures).getAllByText('7').length).toBeGreaterThan(0); // total claims
+    expect(within(figures).getByText('At risk of a NIC deadline')).toBeInTheDocument();
     // Nothing is called "savings" or "time saved".
     expect(screen.queryByText(/saved|savings/i)).not.toBeInTheDocument();
   });
@@ -144,6 +147,14 @@ describe('ManagementDashboardPage', () => {
     expect(workload.getByText('Unassigned').nextSibling).toHaveTextContent('2');
 
     expect(within(region('Age of open claims')).getByText('15 days or more')).toBeInTheDocument();
+
+    const nic = within(region('NIC deadlines'));
+    expect(nic.getByText('On track').nextSibling).toHaveTextContent('1');
+    expect(nic.getByText('Overdue').nextSibling).toHaveTextContent('1');
+    expect(nic.getByRole('link', { name: 'Open the SLA monitor' })).toHaveAttribute(
+      'href',
+      '/manage/sla',
+    );
     expect(
       screen.getByRole('img', {
         name: /Claims received per day over the last 30 days: 2 in total/,
@@ -176,6 +187,10 @@ describe('ManagementDashboardPage', () => {
     expect(screen.getByRole('link', { name: 'Awaiting a decision' })).toHaveAttribute(
       'href',
       '/staff/approvals',
+    );
+    expect(screen.getByRole('link', { name: 'At risk of a NIC deadline' })).toHaveAttribute(
+      'href',
+      '/manage/sla',
     );
     expect(screen.getByRole('link', { name: 'CLM-2026-000102' })).toHaveAttribute(
       'href',

@@ -40,6 +40,7 @@ export const STAFF_NAV: StaffNavItem[] = [
 /** The extra pages only a supervisor sees (the server refuses everyone else as well). */
 export const SUPERVISOR_NAV: StaffNavItem[] = [
   { to: '/manage', label: 'Management', icon: 'dashboard', end: true, section: 'Supervisor' },
+  { to: '/manage/sla', label: 'SLA monitor', icon: 'clock', section: 'Supervisor' },
   { to: '/staff/approvals', label: 'Decision approvals', icon: 'seal', section: 'Supervisor' },
   { to: '/staff/assignments', label: 'Assignment board', icon: 'user', section: 'Supervisor' },
 ];

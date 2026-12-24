@@ -24,6 +24,7 @@ import {
   type DashboardPerson,
   type DashboardSummary,
 } from '../dashboard/buildDashboard';
+import type { SlaClock } from '../sla/slaClock';
 import { app, EMAILS, signIn } from './helpers';
 
 // ------------------------------------------------------------
@@ -48,6 +49,7 @@ function claim(overrides: Partial<DashboardClaimRow> & { id: string }): Dashboar
     statusChangedAt: ago(1),
     claimType: MOTOR,
     assignedOfficer: null,
+    sla: null,
     ...overrides,
   };
 }
@@ -120,7 +122,9 @@ describe('buildDashboard', () => {
       unassigned: 2,
       awaitingDecision: 1,
       waitingOnCustomer: 1,
+      atRisk: 0, // none of these made-up claims has a deadline running
     });
+    expect(result.sla).toEqual({ green: 0, amber: 0, red: 0, overdue: 0 });
   });
 
   it('counts every status, in journey order, zeros included', () => {
@@ -189,6 +193,48 @@ describe('buildDashboard', () => {
       'Unassigned for 3 days',
       'High priority, 3 days old',
     ]);
+  });
+
+  it('counts NIC deadlines by colour and lists the ones at risk, even on an approved claim', () => {
+    const clock = (
+      level: SlaClock['level'],
+      daysLeft: number,
+      stage: SlaClock['stage'] = 'DISCHARGE_VOUCHER',
+    ): SlaClock => ({
+      stage,
+      stageLabel: '',
+      startedOn: '2026-12-18',
+      dueOn: '2026-12-23',
+      daysLeft,
+      totalDays: 3,
+      dayType: 'working',
+      level,
+    });
+    const withClocks = buildDashboard(
+      [
+        claim({ id: 's1', status: 'UNDER_REVIEW', assignedOfficer: KOFI, sla: clock('GREEN', 3) }),
+        claim({ id: 's2', status: 'DECLINED', assignedOfficer: KOFI, sla: clock('AMBER', 2) }),
+        claim({
+          id: 's3',
+          status: 'CLOSED',
+          assignedOfficer: KOFI,
+          sla: clock('RED', 0, 'PAYMENT'),
+        }),
+        claim({ id: 's4', status: 'CLOSED', assignedOfficer: KOFI, sla: clock('OVERDUE', -2) }),
+      ],
+      PEOPLE,
+      NOW,
+    );
+    expect(withClocks.sla).toEqual({ green: 1, amber: 1, red: 1, overdue: 1 });
+    expect(withClocks.kpis.atRisk).toBe(3);
+
+    const reasons = Object.fromEntries(
+      withClocks.attention.claims.map((item) => [item.id, item.reasons]),
+    );
+    expect(reasons.s2).toEqual(['Discharge voucher deadline in 2 days']);
+    expect(reasons.s3).toEqual(['Payment deadline is today']);
+    expect(reasons.s4).toEqual(['Discharge voucher deadline overdue by 2 days']);
+    expect(reasons.s1).toBeUndefined(); // green: nothing to flag
   });
 
   it('copes with nothing at all', () => {
@@ -263,5 +309,53 @@ describe('GET /api/staff/dashboard', () => {
     const supervisor = await signIn(EMAILS.supervisor);
     const res = await supervisor.agent.get('/api/staff/dashboard');
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|"email"|"phone"/i);
+  });
+});
+
+// ------------------------------------------------------------
+// SECTION 3: The SLA monitor and the deadline clock on the other screens
+// ------------------------------------------------------------
+describe('NIC deadline clock in the API', () => {
+  it('lists running deadlines, nearest first, for supervisors and administrators only', async () => {
+    expect((await request(app).get('/api/staff/sla')).status).toBe(401);
+    const officer = await signIn(EMAILS.officer);
+    expect((await officer.agent.get('/api/staff/sla')).status).toBe(403);
+
+    const admin = await signIn(EMAILS.admin);
+    expect((await admin.agent.get('/api/staff/sla')).status).toBe(200);
+
+    const supervisor = await signIn(EMAILS.supervisor);
+    const res = await supervisor.agent.get('/api/staff/sla');
+    expect(res.status).toBe(200);
+
+    const claims = res.body.claims as { id: string; sla: SlaClock }[];
+    const left = claims.map((item) => item.sla.daysLeft);
+    expect(left).toEqual([...left].sort((a, b) => a - b));
+    expect(
+      claims.every((item) => ['GREEN', 'AMBER', 'RED', 'OVERDUE'].includes(item.sla.level)),
+    ).toBe(true);
+    expect(res.body.rules).toMatchObject({ dischargeVoucherDays: 3, paymentWorkingDays: 5 });
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|"email"|"phone"|customer/i);
+  });
+
+  it('gives every queue row an "sla" answer and keeps the raw dates off it', async () => {
+    const officer = await signIn(EMAILS.officer);
+    const res = await officer.agent.get('/api/staff/claims?pageSize=100');
+    const rows = res.body.claims as Record<string, unknown>[];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).toHaveProperty('sla');
+      expect(row).not.toHaveProperty('liabilityAdmittedAt');
+      expect(row).not.toHaveProperty('settlementRecordedAt');
+    }
+  });
+
+  it('puts the same clock on the claim workspace', async () => {
+    const supervisor = await signIn(EMAILS.supervisor);
+    const sla = await supervisor.agent.get('/api/staff/sla');
+    const first = (sla.body.claims as { id: string; sla: SlaClock }[])[0];
+    if (!first) return; // the demo data has no running deadline: nothing more to compare
+    const workspace = await supervisor.agent.get(`/api/staff/claims/${first.id}`);
+    expect(workspace.body.claim.sla).toEqual(first.sla);
   });
 });

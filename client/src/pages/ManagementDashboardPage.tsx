@@ -177,7 +177,7 @@ export default function ManagementDashboardPage() {
         <>
           {/* ---- Headline figures ---- */}
           <section aria-label="Headline figures">
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Kpi icon="clipboard" label="Submitted claims" hint="All time, drafts excluded">
                 <CountUp value={data.kpis.total} />
               </Kpi>
@@ -214,6 +214,17 @@ export default function ManagementDashboardPage() {
                 to={link('/staff/approvals')}
               >
                 <CountUp value={data.kpis.awaitingDecision} />
+              </Kpi>
+              <Kpi icon="chat" label="Waiting on customers" hint="Information requested">
+                <CountUp value={data.kpis.waitingOnCustomer} />
+              </Kpi>
+              <Kpi
+                icon="warning"
+                label="At risk of a NIC deadline"
+                hint="Amber, red or overdue"
+                to="/manage/sla"
+              >
+                <CountUp value={data.kpis.atRisk} />
               </Kpi>
             </ul>
           </section>
@@ -252,20 +263,59 @@ export default function ManagementDashboardPage() {
             </ChartCard>
           </div>
 
-          {/* ---- Received over time ---- */}
-          <ChartCard
-            id="received"
-            title="Claims received"
-            note={`Per day, for the last ${data.receivedByDay.length} days.`}
-          >
-            <AreaChart
-              points={data.receivedByDay}
-              summary={`Claims received per day over the last ${data.receivedByDay.length} days: ${data.receivedByDay.reduce(
-                (total, day) => total + day.count,
-                0,
-              )} in total.`}
-            />
-          </ChartCard>
+          {/* ---- Received over time, and the health of the NIC deadlines ---- */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <ChartCard
+              id="received"
+              title="Claims received"
+              note={`Per day, for the last ${data.receivedByDay.length} days.`}
+              className="lg:col-span-2"
+            >
+              <AreaChart
+                points={data.receivedByDay}
+                summary={`Claims received per day over the last ${data.receivedByDay.length} days: ${data.receivedByDay.reduce(
+                  (total, day) => total + day.count,
+                  0,
+                )} in total.`}
+              />
+            </ChartCard>
+            <ChartCard
+              id="nic"
+              title="NIC deadlines"
+              note="Running deadlines, by how close they are."
+            >
+              <BarList
+                emptyText="No NIC deadlines are running."
+                items={[
+                  {
+                    key: 'green',
+                    label: 'On track',
+                    value: data.sla.green,
+                    color: 'bg-status-settled',
+                  },
+                  {
+                    key: 'amber',
+                    label: 'Getting close',
+                    value: data.sla.amber,
+                    color: 'bg-accent-500',
+                  },
+                  { key: 'red', label: 'Urgent', value: data.sla.red, color: 'bg-status-risk' },
+                  {
+                    key: 'overdue',
+                    label: 'Overdue',
+                    value: data.sla.overdue,
+                    color: 'bg-status-declined',
+                  },
+                ]}
+              />
+              <Link
+                to="/manage/sla"
+                className="mt-4 inline-block font-semibold text-brand underline-offset-2 hover:underline"
+              >
+                Open the SLA monitor
+              </Link>
+            </ChartCard>
+          </div>
 
           {/* ---- Ageing and workload ---- */}
           <div className="grid gap-4 lg:grid-cols-2">
@@ -375,7 +425,7 @@ export default function ManagementDashboardPage() {
                 {data.attention.rules.unassignedDays} days or more; or it has not moved for{' '}
                 {data.attention.rules.stalledDays} days or more (waiting for the customer does not
                 count); or it is high priority and {data.attention.rules.highPriorityDays} days old
-                or more.
+                or more; or a NIC deadline is amber, red or overdue.
               </p>
             </Card>
           </section>

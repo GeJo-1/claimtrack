@@ -10,7 +10,7 @@
  */
 
 import type { ClaimStatus } from '@claimtrack/shared';
-import type { ClaimPriority } from '@/staff/types';
+import type { ClaimPriority, SlaClock } from '@/staff/types';
 
 export type DashboardData = {
   generatedAt: string;
@@ -23,7 +23,11 @@ export type DashboardData = {
     unassigned: number;
     awaitingDecision: number;
     waitingOnCustomer: number;
+    /** Claims whose NIC deadline is amber, red or overdue. */
+    atRisk: number;
   };
+  /** How many running NIC deadlines are in each colour. */
+  sla: { green: number; amber: number; red: number; overdue: number };
   byStatus: { status: ClaimStatus; count: number }[];
   byType: { code: string; name: string; count: number }[];
   receivedByDay: { date: string; count: number }[];
@@ -51,4 +55,31 @@ export type DashboardData = {
       reasons: string[];
     }[];
   };
+};
+
+/** One claim with a NIC deadline running, as listed on the SLA monitor. */
+export type SlaMonitorClaim = {
+  id: string;
+  reference: string | null;
+  status: ClaimStatus;
+  priority: ClaimPriority;
+  typeName: string;
+  assignedTo: string | null;
+  sla: SlaClock;
+};
+
+export type SlaMonitorData = {
+  generatedAt: string;
+  /** Nearest deadline first. */
+  claims: SlaMonitorClaim[];
+  rules: {
+    dischargeVoucherDays: number;
+    dischargeVoucherDayType: 'working' | 'calendar';
+    paymentWorkingDays: number;
+    amberWhenDaysLeft: number;
+    redWhenDaysLeft: number;
+    workingWeekdays: number[];
+  };
+  /** How many public holidays are in the list (they do not count as working days). */
+  holidayCount: number;
 };

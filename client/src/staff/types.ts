@@ -21,6 +21,21 @@ import type { ClaimEventKind } from '@/claims/types';
 
 export type ClaimPriority = NonNullable<StaffQueueQuery['priority']>;
 
+/**
+ * The NIC deadline clock of one claim, worked out by the server (null: no deadline is running).
+ * "daysLeft" counts only the days that count under the rules; 0 means due today; negative means overdue.
+ */
+export type SlaClock = {
+  stage: 'DISCHARGE_VOUCHER' | 'PAYMENT';
+  stageLabel: string;
+  startedOn: string;
+  dueOn: string;
+  daysLeft: number;
+  totalDays: number;
+  dayType: 'working' | 'calendar';
+  level: 'GREEN' | 'AMBER' | 'RED' | 'OVERDUE';
+};
+
 /** One row of the staff work queue. */
 export type QueueClaim = {
   id: string;
@@ -35,6 +50,8 @@ export type QueueClaim = {
   claimType: { code: string; name: string; icon: string | null };
   customer: { firstName: string; lastName: string };
   assignedOfficer: { id: string; firstName: string; lastName: string } | null;
+  /** The NIC deadline clock; missing or null when no deadline is running. */
+  sla?: SlaClock | null;
 };
 
 /** Counts for the queue's tabs. They ignore the filters, so the numbers stay steady. */
@@ -179,6 +196,8 @@ export type WorkspaceClaim = {
   actions: StaffActions;
   canViewAudit: boolean;
   auditHistory: WorkspaceAuditEntry[];
+  /** The NIC deadline clock; missing or null when no deadline is running. */
+  sla?: SlaClock | null;
   customer: PersonName & { id: string; email: string; phone: string | null };
   assignedOfficer: (PersonName & { id: string }) | null;
   documents: WorkspaceDocument[];

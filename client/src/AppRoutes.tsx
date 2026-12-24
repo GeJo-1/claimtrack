@@ -49,6 +49,7 @@ import NotificationsPage from '@/pages/NotificationsPage';
 import { AdminHomePage } from '@/pages/HomePlaceholders';
 import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
 import ManagementDashboardPage from '@/pages/ManagementDashboardPage';
+import SlaMonitorPage from '@/pages/SlaMonitorPage';
 import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
 import StaffActivityPage from '@/pages/StaffActivityPage';
 import StaffClaimPage from '@/pages/StaffClaimPage';
@@ -110,6 +111,7 @@ export function AppRoutes() {
           {/* Management: the dashboard is one shared view for supervisors and administrators */}
           <Route element={<RequireRole roles={['SUPERVISOR', 'ADMIN']} />}>
             <Route path="/manage" element={<ManagementDashboardPage />} />
+            <Route path="/manage/sla" element={<SlaMonitorPage />} />
           </Route>
 
           {/* Administrators */}

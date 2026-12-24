@@ -15,6 +15,7 @@
  */
 
 import { OPEN_STATUSES, type ClaimStatus } from '@claimtrack/shared';
+import { isAtRisk, type SlaClock } from '../sla/slaClock';
 
 // ------------------------------------------------------------
 // SECTION 1: Rules and settings (change them here)
@@ -73,6 +74,8 @@ export type DashboardClaimRow = {
   statusChangedAt: Date;
   claimType: { code: string; name: string };
   assignedOfficer: { id: string; firstName: string; lastName: string } | null;
+  /** The NIC deadline clock, or null when no deadline is running for this claim. */
+  sla: SlaClock | null;
 };
 
 export type DashboardPerson = {
@@ -95,7 +98,11 @@ export type DashboardSummary = {
     unassigned: number;
     awaitingDecision: number;
     waitingOnCustomer: number;
+    /** Claims whose NIC deadline is amber, red or overdue. */
+    atRisk: number;
   };
+  /** How many running NIC deadlines are in each colour. */
+  sla: { green: number; amber: number; red: number; overdue: number };
   byStatus: { status: ClaimStatus; count: number }[];
   byType: { code: string; name: string; count: number }[];
   receivedByDay: { date: string; count: number }[];
@@ -136,6 +143,15 @@ const dayKey = (moment: Date): string => moment.toISOString().slice(0, 10);
 
 const nameOf = (person: { firstName: string; lastName: string }): string =>
   `${person.firstName} ${person.lastName}`;
+
+/** Words for a NIC deadline that is amber, red or overdue; null when it is fine or absent. */
+function deadlineReason(clock: SlaClock | null): string | null {
+  if (!clock || !isAtRisk(clock)) return null;
+  const what = clock.stage === 'PAYMENT' ? 'Payment' : 'Discharge voucher';
+  if (clock.daysLeft < 0) return `${what} deadline overdue by ${dayWord(-clock.daysLeft)}`;
+  if (clock.daysLeft === 0) return `${what} deadline is today`;
+  return `${what} deadline in ${dayWord(clock.daysLeft)}`;
+}
 
 // ------------------------------------------------------------
 // SECTION 4: The calculation
@@ -220,18 +236,38 @@ export function buildDashboard(
   }
   const unassigned = open.filter((row) => row.assignedOfficer === null).length;
 
+  // ---- NIC deadlines ----
+  const slaCounts = { green: 0, amber: 0, red: 0, overdue: 0 };
+  for (const row of rows) {
+    if (!row.sla) continue;
+    if (row.sla.level === 'GREEN') slaCounts.green += 1;
+    else if (row.sla.level === 'AMBER') slaCounts.amber += 1;
+    else if (row.sla.level === 'RED') slaCounts.red += 1;
+    else slaCounts.overdue += 1;
+  }
+
   // ---- Needs attention ----
-  const flagged = open.flatMap((row) => {
+  // Open claims, plus any claim with a running NIC deadline (a claim can be approved and still owe payment).
+  const candidates = rows.filter((row) => OPEN.has(row.status) || row.sla !== null);
+  const flagged = candidates.flatMap((row) => {
     if (!row.submittedAt) return [];
     const ageDays = wholeDays(row.submittedAt, now);
     const sinceChange = wholeDays(row.statusChangedAt, now);
     const reasons: string[] = [];
-    if (row.assignedOfficer === null && ageDays >= ATTENTION_RULES.unassignedDays)
+    // The three team rules apply to OPEN claims only; the deadline rule applies to any running clock.
+    const isOpen = OPEN.has(row.status);
+    if (isOpen && row.assignedOfficer === null && ageDays >= ATTENTION_RULES.unassignedDays)
       reasons.push(`Unassigned for ${dayWord(ageDays)}`);
-    if (row.status !== 'INFORMATION_REQUESTED' && sinceChange >= ATTENTION_RULES.stalledDays)
+    if (
+      isOpen &&
+      row.status !== 'INFORMATION_REQUESTED' &&
+      sinceChange >= ATTENTION_RULES.stalledDays
+    )
       reasons.push(`No movement for ${dayWord(sinceChange)}`);
-    if (row.priority === 'HIGH' && ageDays >= ATTENTION_RULES.highPriorityDays)
+    if (isOpen && row.priority === 'HIGH' && ageDays >= ATTENTION_RULES.highPriorityDays)
       reasons.push(`High priority, ${dayWord(ageDays)} old`);
+    const deadline = deadlineReason(row.sla);
+    if (deadline) reasons.push(deadline);
     if (reasons.length === 0) return [];
     return [
       {
@@ -261,7 +297,9 @@ export function buildDashboard(
       unassigned,
       awaitingDecision: rows.filter((row) => row.status === 'DECISION_PENDING').length,
       waitingOnCustomer: rows.filter((row) => row.status === 'INFORMATION_REQUESTED').length,
+      atRisk: rows.filter((row) => isAtRisk(row.sla)).length,
     },
+    sla: slaCounts,
     byStatus: DASHBOARD_STATUS_ORDER.map((status) => ({
       status,
       count: statusCounts.get(status) ?? 0,

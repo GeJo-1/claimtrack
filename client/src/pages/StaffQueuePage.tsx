@@ -57,6 +57,7 @@ import {
 } from '@/staff/queueParams';
 import { TakeButton } from '@/staff/TakeButton';
 import type { OfficerInfo, QueueClaim, QueueResponse, QueueTotals } from '@/staff/types';
+import { SlaBadge } from '@/sla/SlaBadge';
 import { useStaffData } from '@/staff/useStaffData';
 
 // ------------------------------------------------------------
@@ -225,9 +226,14 @@ function ClaimRow({ claim, onChanged }: { claim: QueueClaim; onChanged: () => vo
 
       <div role="cell" className="min-w-0">
         <CellLabel>Submitted</CellLabel>
-        {/* Stage 6 adds the NIC deadline ring here. */}
         <span className="block">{claim.submittedAt ? formatDate(claim.submittedAt) : '-'}</span>
         <span className="block text-sm text-ink/70">{ageLabel(claim.ageDays)}</span>
+        {/* The NIC deadline ring, only for claims that have a deadline running. */}
+        {claim.sla ? (
+          <div className="mt-1.5">
+            <SlaBadge clock={claim.sla} compact />
+          </div>
+        ) : null}
       </div>
 
       <div role="cell" className="col-span-2 flex md:col-span-1 md:justify-end">

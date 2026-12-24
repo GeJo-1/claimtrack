@@ -20,7 +20,9 @@
  *   oldest first, so the longest wait is on top 9) staff can open an uploaded file in the browser
  *   (pictures and PDFs only; every opening is audited) 10) "my activity" lists the signed-in person's own
  *   recent actions from the audit log, never anyone else's 11) the management dashboard figures
- *   (supervisors and administrators), all counted from the real claim records.
+ *   (supervisors and administrators), all counted from the real claim records 12) the NIC deadline clock
+ *   (see server/src/sla) is worked out for queue rows, the claim workspace, the dashboard and the SLA
+ *   monitor, so every screen shows the same colour for the same claim.
  * RELATED REQUIREMENT: Section 5.3 (staff queue and claim workspace); Section 5.2 (permissions)
  * ============================================================
  */
@@ -66,6 +68,8 @@ import { buildQueueOrderBy, buildQueueWhere } from '../staff/queueQuery';
 import { recommendDecision } from '../staff/recommendDecision';
 import { requestInformation } from '../staff/requestInformation';
 import { resolveDecision } from '../staff/resolveDecision';
+import { loadSlaConfig } from '../sla/loadSlaConfig';
+import { computeSla } from '../sla/slaClock';
 
 export const staffRouter = Router();
 
@@ -102,6 +106,10 @@ const QUEUE_SELECT = {
   submittedAt: true,
   statusChangedAt: true,
   estimatedLossGhs: true,
+  // The three key dates feed the NIC deadline clock (they are not sent to the screen as they are).
+  liabilityAdmittedAt: true,
+  dischargeVoucherSignedAt: true,
+  settlementRecordedAt: true,
   claimType: { select: { code: true, name: true, icon: true } },
   customer: { select: { firstName: true, lastName: true } },
   assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
@@ -115,7 +123,7 @@ staffRouter.get(
     const query = parseOrThrow(staffQueueQuerySchema, req.query);
     const where = buildQueueWhere(query, user.id);
 
-    const [claims, total, everything, unassigned, mine, byStatusRows] = await Promise.all([
+    const [claims, total, everything, unassigned, mine, byStatusRows, sla] = await Promise.all([
       prisma.claim.findMany({
         where,
         select: QUEUE_SELECT,
@@ -132,6 +140,7 @@ staffRouter.get(
         where: { ...STAFF_SCOPE, assignedOfficerId: user.id, status: { in: OPEN } },
       }),
       prisma.claim.groupBy({ by: ['status'], where: STAFF_SCOPE, _count: { _all: true } }),
+      loadSlaConfig(),
     ]);
 
     const byStatus: Record<string, number> = {};
@@ -139,12 +148,21 @@ staffRouter.get(
 
     // How many whole days each claim has waited since it was submitted (the screen only draws it).
     const now = Date.now();
-    const rows = claims.map((claim) => ({
-      ...claim,
-      ageDays: claim.submittedAt
-        ? Math.max(Math.floor((now - claim.submittedAt.getTime()) / DAY_MS), 0)
-        : null,
-    }));
+    const rows = claims.map(
+      ({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => ({
+        ...claim,
+        ageDays: claim.submittedAt
+          ? Math.max(Math.floor((now - claim.submittedAt.getTime()) / DAY_MS), 0)
+          : null,
+        // The NIC deadline clock, or null when no deadline is running for this claim.
+        sla: computeSla(
+          { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
+          new Date(now),
+          sla.rules,
+          sla.holidays,
+        ),
+      }),
+    );
 
     res.json({
       claims: rows,
@@ -366,7 +384,7 @@ staffRouter.get(
   '/dashboard',
   requirePermission('dashboard:view'),
   asyncHandler(async (_req, res) => {
-    const [rows, staff] = await Promise.all([
+    const [found, staff, sla] = await Promise.all([
       prisma.claim.findMany({
         where: STAFF_SCOPE,
         select: {
@@ -376,6 +394,9 @@ staffRouter.get(
           priority: true,
           submittedAt: true,
           statusChangedAt: true,
+          liabilityAdmittedAt: true,
+          dischargeVoucherSignedAt: true,
+          settlementRecordedAt: true,
           claimType: { select: { code: true, name: true } },
           assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
         },
@@ -384,7 +405,21 @@ staffRouter.get(
         where: { role: { in: ['CLAIMS_OFFICER', 'SUPERVISOR'] } },
         select: { id: true, firstName: true, lastName: true, role: true, status: true },
       }),
+      loadSlaConfig(),
     ]);
+
+    const now = new Date();
+    const rows = found.map(
+      ({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => ({
+        ...claim,
+        sla: computeSla(
+          { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
+          now,
+          sla.rules,
+          sla.holidays,
+        ),
+      }),
+    );
 
     const people = staff.flatMap((person) =>
       person.role === 'CLAIMS_OFFICER' || person.role === 'SUPERVISOR'
@@ -399,7 +434,82 @@ staffRouter.get(
           ]
         : [],
     );
-    res.json(buildDashboard(rows, people, new Date()));
+    res.json(buildDashboard(rows, people, now));
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2f: The SLA and risk monitor
+// What it does: every claim that has a NIC deadline running, nearest deadline first, with the rules
+//   that were used so the screen can state them.
+// Why: only people with "dashboard:view" may ask. Claims with no running deadline (no liability yet,
+//   declined, or already paid) are not listed. Customer names are left out on purpose: this
+//   screen is about deadlines, and the administrator may see it.
+// ------------------------------------------------------------
+staffRouter.get(
+  '/sla',
+  requirePermission('dashboard:view'),
+  asyncHandler(async (_req, res) => {
+    const [found, config] = await Promise.all([
+      prisma.claim.findMany({
+        where: {
+          ...STAFF_SCOPE,
+          liabilityAdmittedAt: { not: null },
+          settlementRecordedAt: null,
+        },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          priority: true,
+          liabilityAdmittedAt: true,
+          dischargeVoucherSignedAt: true,
+          settlementRecordedAt: true,
+          claimType: { select: { name: true } },
+          assignedOfficer: { select: { id: true, firstName: true, lastName: true } },
+        },
+      }),
+      loadSlaConfig(),
+    ]);
+
+    const now = new Date();
+    const claims = found
+      .flatMap(
+        ({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => {
+          const sla = computeSla(
+            { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
+            now,
+            config.rules,
+            config.holidays,
+          );
+          return sla
+            ? [
+                {
+                  id: claim.id,
+                  reference: claim.reference,
+                  status: claim.status,
+                  priority: claim.priority,
+                  typeName: claim.claimType.name,
+                  assignedTo: claim.assignedOfficer
+                    ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
+                    : null,
+                  sla,
+                },
+              ]
+            : [];
+        },
+      )
+      .sort(
+        (a, b) =>
+          a.sla.daysLeft - b.sla.daysLeft || (a.reference ?? '').localeCompare(b.reference ?? ''),
+      );
+
+    res.json({
+      generatedAt: now.toISOString(),
+      claims,
+      rules: config.rules,
+      holidayCount: config.holidays.size,
+    });
   }),
 );
 
@@ -559,8 +669,11 @@ staffRouter.get(
       assignedOfficerId: found.assignedOfficer?.id ?? null,
     });
 
+    const config = await loadSlaConfig();
+    const sla = computeSla(found, new Date(), config.rules, config.holidays);
+
     res.json({
-      claim: { ...claim, claimType: type, checklist, actions, canViewAudit, auditHistory },
+      claim: { ...claim, claimType: type, checklist, actions, canViewAudit, auditHistory, sla },
     });
   }),
 );

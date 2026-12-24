@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { Icon } from '@/components/Icon';
 import { StatusPill } from '@/components/StatusPill';
 import { formatDate } from '@/lib/format';
+import { SlaBadge } from '@/sla/SlaBadge';
 import { fullName } from '../format';
 import { PriorityTag } from '../PriorityTag';
 import { TakeButton } from '../TakeButton';
@@ -51,18 +52,26 @@ export function ClaimHeader({
           </div>
         </div>
 
-        <div className="ct-surface flex items-center gap-4 rounded-card px-4 py-3 shadow-rest">
-          <div>
-            <p className="eyebrow">Handled by</p>
-            {claim.assignedOfficer ? (
-              <p className="font-semibold">{fullName(claim.assignedOfficer)}</p>
-            ) : (
-              <p className="font-semibold text-ink/70 italic">Unassigned</p>
-            )}
-          </div>
-          {claim.actions.canTake ? (
-            <TakeButton claimId={claim.id} reference={claim.reference} onDone={onChanged} />
+        <div className="flex flex-wrap items-stretch gap-3">
+          {claim.sla ? (
+            <div className="ct-surface rounded-card px-4 py-3 shadow-rest">
+              <p className="eyebrow mb-1">NIC deadline</p>
+              <SlaBadge clock={claim.sla} />
+            </div>
           ) : null}
+          <div className="ct-surface flex items-center gap-4 rounded-card px-4 py-3 shadow-rest">
+            <div>
+              <p className="eyebrow">Handled by</p>
+              {claim.assignedOfficer ? (
+                <p className="font-semibold">{fullName(claim.assignedOfficer)}</p>
+              ) : (
+                <p className="font-semibold text-ink/70 italic">Unassigned</p>
+              )}
+            </div>
+            {claim.actions.canTake ? (
+              <TakeButton claimId={claim.id} reference={claim.reference} onDone={onChanged} />
+            ) : null}
+          </div>
         </div>
       </div>
     </header>
