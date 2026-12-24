@@ -50,6 +50,7 @@ import { AdminHomePage } from '@/pages/HomePlaceholders';
 import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
 import ManagementDashboardPage from '@/pages/ManagementDashboardPage';
 import SlaMonitorPage from '@/pages/SlaMonitorPage';
+import InsightsPage from '@/pages/InsightsPage';
 import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
 import StaffActivityPage from '@/pages/StaffActivityPage';
 import StaffClaimPage from '@/pages/StaffClaimPage';
@@ -112,6 +113,7 @@ export function AppRoutes() {
           <Route element={<RequireRole roles={['SUPERVISOR', 'ADMIN']} />}>
             <Route path="/manage" element={<ManagementDashboardPage />} />
             <Route path="/manage/sla" element={<SlaMonitorPage />} />
+            <Route path="/manage/insights" element={<InsightsPage />} />
           </Route>
 
           {/* Administrators */}

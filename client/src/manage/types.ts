@@ -83,3 +83,46 @@ export type SlaMonitorData = {
   /** How many public holidays are in the list (they do not count as working days). */
   holidayCount: number;
 };
+
+// ------------------------------------------------------------
+// Bottlenecks and review flags (the insights screen)
+// ------------------------------------------------------------
+export type InsightStage = {
+  status: ClaimStatus;
+  /** Who holds the claim at this stage: "Claims team", "Customer", "Supervisor"... */
+  holder: string;
+  /** False when the wait is on the customer, so it is not counted as the team's delay. */
+  teamOwned: boolean;
+  waitingNow: number;
+  longestWaitDays: number;
+  completedStays: number;
+  avgStayDays: number | null;
+  longestStayDays: number | null;
+};
+
+export type FlagKind = 'POSSIBLE_DUPLICATE' | 'REPEAT_CLAIMANT' | 'HIGH_AMOUNT' | 'LATE_REPORT';
+
+export type InsightFlag = {
+  kind: FlagKind;
+  claims: { id: string; reference: string | null; typeName: string }[];
+  reason: string;
+};
+
+export type InsightsData = {
+  generatedAt: string;
+  /** Finished stays needed before a stage can be called the slowest. */
+  minSample: number;
+  stages: InsightStage[];
+  slowestStage: ClaimStatus | null;
+  longestWaitingStage: ClaimStatus | null;
+  flags: {
+    rules: {
+      repeatClaims: { count: number; withinDays: number };
+      highAmount: { timesTypical: number; minClaimsOfType: number };
+      lateReportDays: number;
+    };
+    total: number;
+    byKind: { kind: FlagKind; label: string; count: number }[];
+    items: InsightFlag[];
+  };
+};

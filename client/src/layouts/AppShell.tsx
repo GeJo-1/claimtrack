@@ -43,6 +43,7 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { to: '/admin', label: 'Administration', icon: 'shield' },
     { to: '/manage', label: 'Management', icon: 'dashboard', end: true },
     { to: '/manage/sla', label: 'SLA monitor', icon: 'clock' },
+    { to: '/manage/insights', label: 'Bottlenecks and flags', icon: 'eye' },
   ],
 };
 

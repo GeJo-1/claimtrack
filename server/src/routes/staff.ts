@@ -54,6 +54,7 @@ import { actorFromUser, writeAudit } from '../audit/writeAudit';
 import { claimScope } from '../auth/claimAccess';
 import { prisma } from '../db/prisma';
 import { buildDashboard } from '../dashboard/buildDashboard';
+import { buildInsights } from '../insights/buildInsights';
 import { storedFilePath } from '../documents/storage';
 import { AppError, conflict, notFound } from '../errors/AppError';
 import { asyncHandler } from '../middleware/asyncHandler';
@@ -510,6 +511,57 @@ staffRouter.get(
       rules: config.rules,
       holidayCount: config.holidays.size,
     });
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2g: Bottlenecks and review flags
+// What it does: reads every submitted claim and every recorded status change ONCE, then lets
+//   buildInsights() work out how long claims stay in each stage and which claims deserve a second look.
+// Why: only people with "dashboard:view" may ask. Customer names and contact details are never sent:
+//   a flag points at claim references, and a supervisor opens the claim to see the people involved.
+//   Flags change nothing about a claim (no delay, no decision): they only inform a person.
+// ------------------------------------------------------------
+staffRouter.get(
+  '/insights',
+  requirePermission('dashboard:view'),
+  asyncHandler(async (_req, res) => {
+    const [found, changes] = await Promise.all([
+      prisma.claim.findMany({
+        where: STAFF_SCOPE,
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          submittedAt: true,
+          statusChangedAt: true,
+          incidentDate: true,
+          policyNumber: true,
+          vehicleRegistration: true,
+          estimatedLossGhs: true,
+          customerId: true,
+          claimType: { select: { code: true, name: true } },
+        },
+      }),
+      prisma.claimEvent.findMany({
+        where: { toStatus: { not: null }, claim: STAFF_SCOPE },
+        select: { claimId: true, toStatus: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    const rows = found.map((claim) => ({
+      ...claim,
+      estimatedLossGhs:
+        claim.estimatedLossGhs === null ? null : Number(claim.estimatedLossGhs.toString()),
+    }));
+    const events = changes.flatMap((change) =>
+      change.toStatus === null
+        ? []
+        : [{ claimId: change.claimId, toStatus: change.toStatus, createdAt: change.createdAt }],
+    );
+
+    res.json(buildInsights(rows, events, new Date()));
   }),
 );
 
