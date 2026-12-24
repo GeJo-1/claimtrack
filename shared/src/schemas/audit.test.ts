@@ -4,13 +4,14 @@
  * PURPOSE: Automatic checks for the audit filter rules.
  * USED BY: "npm test".
  * HOW IT WORKS (plain English): feeds the schema typical URL text and bad input, and checks
- *   the result.
+ *   the result. Also checks that every audit action has a plain-English label.
  * RELATED REQUIREMENT: Section 5.4 and Section 9 (tests)
  * ============================================================
  */
 
 import { describe, expect, it } from 'vitest';
-import { auditQuerySchema } from './audit';
+import { AUDIT_ACTION_LABELS, AUDIT_ACTIONS } from '../auditActions';
+import { auditExportQuerySchema, auditQuerySchema } from './audit';
 
 describe('auditQuerySchema', () => {
   it('fills in the defaults when nothing is given', () => {
@@ -36,5 +37,28 @@ describe('auditQuerySchema', () => {
 
   it('rejects a date that is not a date', () => {
     expect(auditQuerySchema.safeParse({ from: 'yesterday' }).success).toBe(false);
+  });
+
+  it('trims the person filter and refuses a very long one', () => {
+    expect(auditQuerySchema.parse({ actor: '  Kofi  ' }).actor).toBe('Kofi');
+    expect(auditQuerySchema.safeParse({ actor: 'x'.repeat(61) }).success).toBe(false);
+  });
+});
+
+describe('auditExportQuerySchema', () => {
+  it('accepts the same filters but ignores paging', () => {
+    const query = auditExportQuerySchema.parse({ action: 'STATUS_CHANGED', actor: 'Kofi', limit: '5', cursor: '9' });
+    expect(query.action).toBe('STATUS_CHANGED');
+    expect(query).not.toHaveProperty('limit');
+    expect(query).not.toHaveProperty('cursor');
+  });
+});
+
+describe('AUDIT_ACTION_LABELS', () => {
+  it('has a non-empty plain-English label for every action', () => {
+    for (const action of AUDIT_ACTIONS) {
+      expect(AUDIT_ACTION_LABELS[action].length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(AUDIT_ACTION_LABELS)).toHaveLength(AUDIT_ACTIONS.length);
   });
 });

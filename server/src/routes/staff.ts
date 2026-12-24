@@ -32,6 +32,7 @@ import {
   addNoteSchema,
   assignClaimSchema,
   can,
+  CLAIM_STATUS_LABELS,
   changeStatusSchema,
   claimDocumentParamsSchema,
   claimIdParamsSchema,
@@ -53,6 +54,7 @@ import { Router, type Response } from 'express';
 import { actorFromUser, writeAudit } from '../audit/writeAudit';
 import { claimScope } from '../auth/claimAccess';
 import { prisma } from '../db/prisma';
+import { toCsv } from '../reports/csv';
 import { buildDashboard } from '../dashboard/buildDashboard';
 import { buildInsights } from '../insights/buildInsights';
 import { storedFilePath } from '../documents/storage';
@@ -134,9 +136,7 @@ staffRouter.get(
       }),
       prisma.claim.count({ where }),
       prisma.claim.count({ where: STAFF_SCOPE }),
-      prisma.claim.count({
-        where: { ...STAFF_SCOPE, assignedOfficerId: null, status: { in: OPEN } },
-      }),
+      prisma.claim.count({ where: { ...STAFF_SCOPE, assignedOfficerId: null, status: { in: OPEN } } }),
       prisma.claim.count({
         where: { ...STAFF_SCOPE, assignedOfficerId: user.id, status: { in: OPEN } },
       }),
@@ -201,10 +201,7 @@ staffRouter.get(
     }
 
     res.json({
-      officers: people.map((person) => ({
-        ...person,
-        openClaims: openByOfficer.get(person.id) ?? 0,
-      })),
+      officers: people.map((person) => ({ ...person, openClaims: openByOfficer.get(person.id) ?? 0 })),
     });
   }),
 );
@@ -475,35 +472,30 @@ staffRouter.get(
 
     const now = new Date();
     const claims = found
-      .flatMap(
-        ({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => {
-          const sla = computeSla(
-            { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
-            now,
-            config.rules,
-            config.holidays,
-          );
-          return sla
-            ? [
-                {
-                  id: claim.id,
-                  reference: claim.reference,
-                  status: claim.status,
-                  priority: claim.priority,
-                  typeName: claim.claimType.name,
-                  assignedTo: claim.assignedOfficer
-                    ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
-                    : null,
-                  sla,
-                },
-              ]
-            : [];
-        },
-      )
-      .sort(
-        (a, b) =>
-          a.sla.daysLeft - b.sla.daysLeft || (a.reference ?? '').localeCompare(b.reference ?? ''),
-      );
+      .flatMap(({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => {
+        const sla = computeSla(
+          { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
+          now,
+          config.rules,
+          config.holidays,
+        );
+        return sla
+          ? [
+              {
+                id: claim.id,
+                reference: claim.reference,
+                status: claim.status,
+                priority: claim.priority,
+                typeName: claim.claimType.name,
+                assignedTo: claim.assignedOfficer
+                  ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
+                  : null,
+                sla,
+              },
+            ]
+          : [];
+      })
+      .sort((a, b) => a.sla.daysLeft - b.sla.daysLeft || (a.reference ?? '').localeCompare(b.reference ?? ''));
 
     res.json({
       generatedAt: now.toISOString(),
@@ -552,8 +544,7 @@ staffRouter.get(
 
     const rows = found.map((claim) => ({
       ...claim,
-      estimatedLossGhs:
-        claim.estimatedLossGhs === null ? null : Number(claim.estimatedLossGhs.toString()),
+      estimatedLossGhs: claim.estimatedLossGhs === null ? null : Number(claim.estimatedLossGhs.toString()),
     }));
     const events = changes.flatMap((change) =>
       change.toStatus === null
@@ -562,6 +553,99 @@ staffRouter.get(
     );
 
     res.json(buildInsights(rows, events, new Date()));
+  }),
+);
+
+// ------------------------------------------------------------
+// SECTION 2h: The claims register (CSV)
+// What it does: one row per submitted claim, as a file that opens in Excel.
+// Why: only people with "dashboard:view" may ask. The file carries what a management report needs
+//   (reference, type, status, priority, dates, who holds it, NIC deadline position) and leaves out
+//   customer names, contact details, amounts and the description, because the administrator may
+//   download it too and administrators do not work on claim contents. Deadline positions are
+//   written as words ("Overdue by 2 days"), never as negative numbers.
+// ------------------------------------------------------------
+const PRIORITY_WORDS = { LOW: 'Low', NORMAL: 'Normal', HIGH: 'High' } as const;
+const SLA_WORDS = { GREEN: 'On track', AMBER: 'Getting close', RED: 'Urgent' } as const;
+
+staffRouter.get(
+  '/reports/claims.csv',
+  requirePermission('dashboard:view'),
+  asyncHandler(async (_req, res) => {
+    const [found, config] = await Promise.all([
+      prisma.claim.findMany({
+        where: STAFF_SCOPE,
+        orderBy: [{ submittedAt: 'desc' }, { reference: 'asc' }],
+        select: {
+          reference: true,
+          status: true,
+          priority: true,
+          submittedAt: true,
+          liabilityAdmittedAt: true,
+          dischargeVoucherSignedAt: true,
+          settlementRecordedAt: true,
+          claimType: { select: { name: true } },
+          assignedOfficer: { select: { firstName: true, lastName: true } },
+        },
+      }),
+      loadSlaConfig(),
+    ]);
+
+    const now = new Date();
+    const rows = found.map((claim) => {
+      const sla = computeSla(
+        {
+          liabilityAdmittedAt: claim.liabilityAdmittedAt,
+          dischargeVoucherSignedAt: claim.dischargeVoucherSignedAt,
+          settlementRecordedAt: claim.settlementRecordedAt,
+        },
+        now,
+        config.rules,
+        config.holidays,
+      );
+      const position = !sla
+        ? ''
+        : sla.level === 'OVERDUE'
+          ? `Overdue by ${-sla.daysLeft} ${sla.daysLeft === -1 ? 'day' : 'days'}`
+          : sla.daysLeft === 0
+            ? 'Due today'
+            : `${SLA_WORDS[sla.level]}, ${sla.daysLeft} ${sla.daysLeft === 1 ? 'day' : 'days'} left`;
+      return [
+        claim.reference ?? '',
+        claim.claimType.name,
+        CLAIM_STATUS_LABELS[claim.status],
+        PRIORITY_WORDS[claim.priority],
+        claim.submittedAt ? claim.submittedAt.toISOString().slice(0, 10) : '',
+        claim.submittedAt ? Math.max(Math.floor((now.getTime() - claim.submittedAt.getTime()) / DAY_MS), 0) : '',
+        claim.assignedOfficer ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}` : 'Unassigned',
+        sla ? sla.stageLabel : '',
+        sla ? sla.dueOn : '',
+        position,
+      ];
+    });
+
+    res
+      .status(200)
+      .type('text/csv; charset=utf-8')
+      .set('Content-Disposition', `attachment; filename="claimtrack-claims-${now.toISOString().slice(0, 10)}.csv"`)
+      .set('Cache-Control', 'private, no-store')
+      .send(
+        toCsv(
+          [
+            'Reference',
+            'Claim type',
+            'Status',
+            'Priority',
+            'Submitted',
+            'Days since submission',
+            'Assigned to',
+            'NIC deadline for',
+            'NIC due date',
+            'NIC deadline position',
+          ],
+          rows,
+        ),
+      );
   }),
 );
 

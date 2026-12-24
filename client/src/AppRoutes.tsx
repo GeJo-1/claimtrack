@@ -51,6 +51,8 @@ import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
 import ManagementDashboardPage from '@/pages/ManagementDashboardPage';
 import SlaMonitorPage from '@/pages/SlaMonitorPage';
 import InsightsPage from '@/pages/InsightsPage';
+import AuditLogPage from '@/pages/AuditLogPage';
+import ReportsPage from '@/pages/ReportsPage';
 import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
 import StaffActivityPage from '@/pages/StaffActivityPage';
 import StaffClaimPage from '@/pages/StaffClaimPage';
@@ -114,6 +116,8 @@ export function AppRoutes() {
             <Route path="/manage" element={<ManagementDashboardPage />} />
             <Route path="/manage/sla" element={<SlaMonitorPage />} />
             <Route path="/manage/insights" element={<InsightsPage />} />
+            <Route path="/manage/audit" element={<AuditLogPage />} />
+            <Route path="/manage/reports" element={<ReportsPage />} />
           </Route>
 
           {/* Administrators */}

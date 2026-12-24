@@ -9,7 +9,7 @@
  * ============================================================
  */
 
-import type { ClaimStatus } from '@claimtrack/shared';
+import type { AuditAction, ClaimStatus, Role } from '@claimtrack/shared';
 import type { ClaimPriority, SlaClock } from '@/staff/types';
 
 export type DashboardData = {
@@ -33,12 +33,7 @@ export type DashboardData = {
   receivedByDay: { date: string; count: number }[];
   ageing: { key: string; label: string; count: number }[];
   workload: {
-    people: {
-      id: string;
-      name: string;
-      role: 'CLAIMS_OFFICER' | 'SUPERVISOR';
-      openClaims: number;
-    }[];
+    people: { id: string; name: string; role: 'CLAIMS_OFFICER' | 'SUPERVISOR'; openClaims: number }[];
     unassigned: number;
   };
   attention: {
@@ -125,4 +120,25 @@ export type InsightsData = {
     byKind: { kind: FlagKind; label: string; count: number }[];
     items: InsightFlag[];
   };
+};
+
+// ------------------------------------------------------------
+// The audit log screen
+// ------------------------------------------------------------
+/** One audit entry as the audit screen uses it (the server sends more; the screen ignores the rest). */
+export type AuditEntry = {
+  id: number;
+  createdAt: string;
+  action: AuditAction;
+  actorRole: Role | null;
+  actorLabel: string | null;
+  claimId: string | null;
+  claimReference: string | null;
+  detail: string | null;
+};
+
+export type AuditResponse = {
+  entries: AuditEntry[];
+  /** Pass this back as "cursor" to get the next page; null when there are no more. */
+  nextCursor: number | null;
 };

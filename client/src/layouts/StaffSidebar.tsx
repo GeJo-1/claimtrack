@@ -42,6 +42,8 @@ export const SUPERVISOR_NAV: StaffNavItem[] = [
   { to: '/manage', label: 'Management', icon: 'dashboard', end: true, section: 'Supervisor' },
   { to: '/manage/sla', label: 'SLA monitor', icon: 'clock', section: 'Supervisor' },
   { to: '/manage/insights', label: 'Bottlenecks and flags', icon: 'eye', section: 'Supervisor' },
+  { to: '/manage/audit', label: 'Audit log', icon: 'clipboard', section: 'Supervisor' },
+  { to: '/manage/reports', label: 'Reports', icon: 'document', section: 'Supervisor' },
   { to: '/staff/approvals', label: 'Decision approvals', icon: 'seal', section: 'Supervisor' },
   { to: '/staff/assignments', label: 'Assignment board', icon: 'user', section: 'Supervisor' },
 ];
