@@ -10,10 +10,17 @@
  *      checks their role. These sit inside the app shell (header and navigation).
  *   Supervisor-only pages sit inside the staff group behind one more RequireRole check.
  *   Anything unknown shows the "not found" page. Later steps add routes to each group.
- * RELATED REQUIREMENT: Section 4 (roles)
+ *
+ *   SPEED: the "front door" pages (landing, sign in, register, not found) are part of the first
+ *   download. Every signed-in page is its own small download, fetched the first time somebody
+ *   opens it ("lazy loading"). So a visitor on the landing page never downloads the supervisor
+ *   dashboard, and a customer never downloads the audit log. While a page is arriving, only the
+ *   page area shows "Loading", and the header and menu stay where they are.
+ * RELATED REQUIREMENT: Section 4 (roles); Section 6.4 (performance)
  * ============================================================
  */
 
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Route, Routes } from 'react-router';
 import { ROLES } from '@claimtrack/shared';
 
@@ -26,7 +33,8 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 
 // ------------------------------------------------------------
-// Pages: public and signed-out
+// Pages in the first download: public and signed-out
+// (every visitor sees these first, so they are not lazy)
 // ------------------------------------------------------------
 import LandingPage from '@/pages/LandingPage';
 import LoginPage from '@/pages/LoginPage';
@@ -34,36 +42,70 @@ import NotFoundPage from '@/pages/NotFoundPage';
 import RegisterPage from '@/pages/RegisterPage';
 
 // ------------------------------------------------------------
-// Pages: customer
+// SECTION 1: Lazy loading helper
+// What it does: turns "how to fetch a page" into a page that fetches itself on first use and
+//   shows a short loading note meanwhile.
+// Why: the Suspense wrapper sits around the PAGE only (not the whole route table), so the
+//   layout around it never disappears while the page arrives.
 // ------------------------------------------------------------
-import ClaimDetailPage from '@/pages/ClaimDetailPage';
-import ClaimSubmittedPage from '@/pages/ClaimSubmittedPage';
-import ClaimWizardPage from '@/pages/ClaimWizardPage';
-import MyClaimsPage from '@/pages/MyClaimsPage';
-import StartClaimPage from '@/pages/StartClaimPage';
-import NotificationsPage from '@/pages/NotificationsPage';
+
+/** Shown in the page area while a page's code is on its way. */
+function PageLoading() {
+  return (
+    <div role="status" className="mx-auto max-w-6xl px-4 py-16 text-center text-ink/70 sm:px-6">
+      Loading…
+    </div>
+  );
+}
+
+/** Makes a page that is downloaded only when somebody first opens it. */
+function lazyPage(load: () => Promise<{ default: ComponentType }>): ComponentType {
+  const Page = lazy(load);
+  return function LazyPage() {
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <Page />
+      </Suspense>
+    );
+  };
+}
 
 // ------------------------------------------------------------
-// Pages: staff and admin
+// SECTION 2: Pages fetched on demand
 // ------------------------------------------------------------
-import { AdminHomePage } from '@/pages/HomePlaceholders';
-import AssignmentBoardPage from '@/pages/AssignmentBoardPage';
-import ManagementDashboardPage from '@/pages/ManagementDashboardPage';
-import SlaMonitorPage from '@/pages/SlaMonitorPage';
-import InsightsPage from '@/pages/InsightsPage';
-import AuditLogPage from '@/pages/AuditLogPage';
-import ReportsPage from '@/pages/ReportsPage';
-import DecisionApprovalsPage from '@/pages/DecisionApprovalsPage';
-import StaffActivityPage from '@/pages/StaffActivityPage';
-import StaffClaimPage from '@/pages/StaffClaimPage';
-import StaffDocumentPage from '@/pages/StaffDocumentPage';
-import StaffHomePage from '@/pages/StaffHomePage';
-import StaffQueuePage from '@/pages/StaffQueuePage';
+
+// Customer
+const ClaimDetailPage = lazyPage(() => import('@/pages/ClaimDetailPage'));
+const ClaimSubmittedPage = lazyPage(() => import('@/pages/ClaimSubmittedPage'));
+const ClaimWizardPage = lazyPage(() => import('@/pages/ClaimWizardPage'));
+const MyClaimsPage = lazyPage(() => import('@/pages/MyClaimsPage'));
+const StartClaimPage = lazyPage(() => import('@/pages/StartClaimPage'));
+const NotificationsPage = lazyPage(() => import('@/pages/NotificationsPage'));
+
+// Staff and administrators
+const AdminHomePage = lazyPage(() =>
+  import('@/pages/HomePlaceholders').then((module) => ({ default: module.AdminHomePage })),
+);
+const AssignmentBoardPage = lazyPage(() => import('@/pages/AssignmentBoardPage'));
+const ManagementDashboardPage = lazyPage(() => import('@/pages/ManagementDashboardPage'));
+const SlaMonitorPage = lazyPage(() => import('@/pages/SlaMonitorPage'));
+const InsightsPage = lazyPage(() => import('@/pages/InsightsPage'));
+const AuditLogPage = lazyPage(() => import('@/pages/AuditLogPage'));
+const ReportsPage = lazyPage(() => import('@/pages/ReportsPage'));
+const DecisionApprovalsPage = lazyPage(() => import('@/pages/DecisionApprovalsPage'));
+const StaffActivityPage = lazyPage(() => import('@/pages/StaffActivityPage'));
+const StaffClaimPage = lazyPage(() => import('@/pages/StaffClaimPage'));
+const StaffDocumentPage = lazyPage(() => import('@/pages/StaffDocumentPage'));
+const StaffHomePage = lazyPage(() => import('@/pages/StaffHomePage'));
+const StaffQueuePage = lazyPage(() => import('@/pages/StaffQueuePage'));
+
+// Development only. In the real build the condition is false, so this page is left out
+// of the download completely.
+const DesignGallery = import.meta.env.DEV ? lazyPage(() => import('@/pages/DesignGallery')) : null;
 
 // ------------------------------------------------------------
-// Pages: development only
+// SECTION 3: The route table
 // ------------------------------------------------------------
-import DesignGallery from '@/pages/DesignGallery';
 
 /** Draws the page that matches the current web address. */
 export function AppRoutes() {
@@ -128,7 +170,7 @@ export function AppRoutes() {
       </Route>
 
       {/* 4. DEVELOPMENT ONLY: the design gallery from Stage 1 (removed before hand-over) */}
-      {import.meta.env.DEV ? <Route path="/design" element={<DesignGallery />} /> : null}
+      {DesignGallery ? <Route path="/design" element={<DesignGallery />} /> : null}
 
       {/* 5. EVERYTHING ELSE */}
       <Route path="*" element={<NotFoundPage />} />

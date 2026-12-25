@@ -25,7 +25,8 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force && prisma db seed",
     "e2e": "playwright test -c e2e/playwright.config.ts --project=checks",
-    "e2e:screenshots": "playwright test -c e2e/playwright.config.ts --project=screenshots"
+    "e2e:screenshots": "playwright test -c e2e/playwright.config.ts --project=screenshots",
+    "perf": "npm run build --workspace @claimtrack/client && node scripts/checkBudget.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
