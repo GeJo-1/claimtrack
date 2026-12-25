@@ -136,7 +136,9 @@ staffRouter.get(
       }),
       prisma.claim.count({ where }),
       prisma.claim.count({ where: STAFF_SCOPE }),
-      prisma.claim.count({ where: { ...STAFF_SCOPE, assignedOfficerId: null, status: { in: OPEN } } }),
+      prisma.claim.count({
+        where: { ...STAFF_SCOPE, assignedOfficerId: null, status: { in: OPEN } },
+      }),
       prisma.claim.count({
         where: { ...STAFF_SCOPE, assignedOfficerId: user.id, status: { in: OPEN } },
       }),
@@ -201,7 +203,10 @@ staffRouter.get(
     }
 
     res.json({
-      officers: people.map((person) => ({ ...person, openClaims: openByOfficer.get(person.id) ?? 0 })),
+      officers: people.map((person) => ({
+        ...person,
+        openClaims: openByOfficer.get(person.id) ?? 0,
+      })),
     });
   }),
 );
@@ -472,30 +477,35 @@ staffRouter.get(
 
     const now = new Date();
     const claims = found
-      .flatMap(({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => {
-        const sla = computeSla(
-          { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
-          now,
-          config.rules,
-          config.holidays,
-        );
-        return sla
-          ? [
-              {
-                id: claim.id,
-                reference: claim.reference,
-                status: claim.status,
-                priority: claim.priority,
-                typeName: claim.claimType.name,
-                assignedTo: claim.assignedOfficer
-                  ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
-                  : null,
-                sla,
-              },
-            ]
-          : [];
-      })
-      .sort((a, b) => a.sla.daysLeft - b.sla.daysLeft || (a.reference ?? '').localeCompare(b.reference ?? ''));
+      .flatMap(
+        ({ liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt, ...claim }) => {
+          const sla = computeSla(
+            { liabilityAdmittedAt, dischargeVoucherSignedAt, settlementRecordedAt },
+            now,
+            config.rules,
+            config.holidays,
+          );
+          return sla
+            ? [
+                {
+                  id: claim.id,
+                  reference: claim.reference,
+                  status: claim.status,
+                  priority: claim.priority,
+                  typeName: claim.claimType.name,
+                  assignedTo: claim.assignedOfficer
+                    ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
+                    : null,
+                  sla,
+                },
+              ]
+            : [];
+        },
+      )
+      .sort(
+        (a, b) =>
+          a.sla.daysLeft - b.sla.daysLeft || (a.reference ?? '').localeCompare(b.reference ?? ''),
+      );
 
     res.json({
       generatedAt: now.toISOString(),
@@ -544,7 +554,8 @@ staffRouter.get(
 
     const rows = found.map((claim) => ({
       ...claim,
-      estimatedLossGhs: claim.estimatedLossGhs === null ? null : Number(claim.estimatedLossGhs.toString()),
+      estimatedLossGhs:
+        claim.estimatedLossGhs === null ? null : Number(claim.estimatedLossGhs.toString()),
     }));
     const events = changes.flatMap((change) =>
       change.toStatus === null
@@ -616,8 +627,12 @@ staffRouter.get(
         CLAIM_STATUS_LABELS[claim.status],
         PRIORITY_WORDS[claim.priority],
         claim.submittedAt ? claim.submittedAt.toISOString().slice(0, 10) : '',
-        claim.submittedAt ? Math.max(Math.floor((now.getTime() - claim.submittedAt.getTime()) / DAY_MS), 0) : '',
-        claim.assignedOfficer ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}` : 'Unassigned',
+        claim.submittedAt
+          ? Math.max(Math.floor((now.getTime() - claim.submittedAt.getTime()) / DAY_MS), 0)
+          : '',
+        claim.assignedOfficer
+          ? `${claim.assignedOfficer.firstName} ${claim.assignedOfficer.lastName}`
+          : 'Unassigned',
         sla ? sla.stageLabel : '',
         sla ? sla.dueOn : '',
         position,
@@ -627,7 +642,10 @@ staffRouter.get(
     res
       .status(200)
       .type('text/csv; charset=utf-8')
-      .set('Content-Disposition', `attachment; filename="claimtrack-claims-${now.toISOString().slice(0, 10)}.csv"`)
+      .set(
+        'Content-Disposition',
+        `attachment; filename="claimtrack-claims-${now.toISOString().slice(0, 10)}.csv"`,
+      )
       .set('Cache-Control', 'private, no-store')
       .send(
         toCsv(

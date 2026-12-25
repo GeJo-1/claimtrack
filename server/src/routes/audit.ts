@@ -45,7 +45,8 @@ function buildWhere(query: AuditExportQuery): Prisma.AuditLogWhereInput {
   if (query.action) where.action = query.action;
   if (query.actorRole) where.actorRole = query.actorRole;
   if (query.actor) where.actorLabel = { contains: query.actor, mode: 'insensitive' };
-  if (query.claimReference) where.claimReference = { contains: query.claimReference, mode: 'insensitive' };
+  if (query.claimReference)
+    where.claimReference = { contains: query.claimReference, mode: 'insensitive' };
   if (query.from || query.to) {
     const range: { gte?: Date; lte?: Date } = {};
     if (query.from) range.gte = query.from;
@@ -119,7 +120,10 @@ auditRouter.get(
     res
       .status(200)
       .type('text/csv; charset=utf-8')
-      .set('Content-Disposition', `attachment; filename="claimtrack-audit-${new Date().toISOString().slice(0, 10)}.csv"`)
+      .set(
+        'Content-Disposition',
+        `attachment; filename="claimtrack-audit-${new Date().toISOString().slice(0, 10)}.csv"`,
+      )
       .set('Cache-Control', 'private, no-store')
       .set('X-Export-Truncated', rows.length > EXPORT_LIMIT ? 'true' : 'false')
       .send(file);

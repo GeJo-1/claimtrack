@@ -21,12 +21,14 @@ import {
   requestInformationSchema,
 } from '@claimtrack/shared';
 import { Button } from '@/components/Button';
+import { DatePicker } from '@/components/DatePicker';
 import { Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { Modal } from '@/components/Modal';
 import { Textarea } from '@/components/Textarea';
 import { useToast } from '@/components/Toast';
 import { api, messageFor } from '@/lib/api';
+import { addDays, isoOfLocalDate } from '@/lib/calendar';
 import { cn } from '@/lib/cn';
 import type { WorkspaceClaim } from '../types';
 import { errorsFromApi, errorsFromIssues, type FormErrors } from './formErrors';
@@ -45,6 +47,11 @@ export function RequestInformationModal({ claim, onClose, onDone }: Props) {
   const [items, setItems] = useState<string[]>([]);
   const [custom, setCustom] = useState('');
   const [replyBy, setReplyBy] = useState('');
+  // The calendar offers today up to 60 days ahead (read once, when the dialog opens).
+  const [replyLimits] = useState(() => {
+    const today = isoOfLocalDate(new Date());
+    return { min: today, max: addDays(today, 60) };
+  });
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
 
@@ -203,12 +210,13 @@ export function RequestInformationModal({ claim, onClose, onDone }: Props) {
           </p>
         </fieldset>
 
-        <Input
-          type="date"
+        <DatePicker
           label="Reply by (optional)"
           hint="Choose a date within the next 60 days."
+          min={replyLimits.min}
+          max={replyLimits.max}
           value={replyBy}
-          onChange={(event) => setReplyBy(event.target.value)}
+          onChange={setReplyBy}
           error={errors.replyByDate}
         />
       </form>

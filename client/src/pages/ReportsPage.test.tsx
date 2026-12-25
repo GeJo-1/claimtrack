@@ -48,7 +48,11 @@ const DATA: DashboardData = {
     people: [{ id: 'o1', name: 'Kofi Asante', role: 'CLAIMS_OFFICER', openClaims: 2 }],
     unassigned: 2,
   },
-  attention: { rules: { unassignedDays: 2, stalledDays: 7, highPriorityDays: 3 }, total: 0, claims: [] },
+  attention: {
+    rules: { unassignedDays: 2, stalledDays: 7, highPriorityDays: 3 },
+    total: 0,
+    claims: [],
+  },
 };
 
 const renderPage = () =>
@@ -60,7 +64,9 @@ const renderPage = () =>
 
 /** The value shown in the row of a table, found by the table's caption and the row's label. */
 const cell = (caption: string, label: string) =>
-  within(screen.getByRole('table', { name: caption })).getByRole('row', { name: new RegExp(label) });
+  within(screen.getByRole('table', { name: caption })).getByRole('row', {
+    name: new RegExp(label),
+  });
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -82,7 +88,9 @@ describe('ReportsPage', () => {
     expect(cell('NIC deadlines running', 'Overdue')).toHaveTextContent('1');
     expect(cell('Claims by status', 'Closed')).toHaveTextContent('3');
     expect(cell('Claims by type', 'Fire')).toHaveTextContent('4');
-    expect(cell('Open claims per person', 'Kofi Asante \\(Claims Officer\\)')).toHaveTextContent('2');
+    expect(cell('Open claims per person', 'Kofi Asante \\(Claims Officer\\)')).toHaveTextContent(
+      '2',
+    );
     expect(cell('Open claims per person', 'Unassigned')).toHaveTextContent('2');
   });
 
@@ -95,8 +103,13 @@ describe('ReportsPage', () => {
       'href',
       '/api/staff/reports/claims.csv',
     );
-    expect(screen.getByRole('link', { name: 'Audit log (CSV)' })).toHaveAttribute('href', '/api/audit/export');
-    expect(screen.getByText(/Nothing here shows savings, time saved or forecasts/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Audit log (CSV)' })).toHaveAttribute(
+      'href',
+      '/api/audit/export',
+    );
+    expect(
+      screen.getByText(/Nothing here shows savings, time saved or forecasts/),
+    ).toBeInTheDocument();
   });
 
   it('opens the print window and carries a print-only style', async () => {
@@ -112,11 +125,15 @@ describe('ReportsPage', () => {
   });
 
   it('offers to try again when the figures cannot be loaded', async () => {
-    fetchMock.mockResolvedValueOnce(reply(500, { error: { code: 'SERVER_ERROR', message: 'Oops.' } }));
+    fetchMock.mockResolvedValueOnce(
+      reply(500, { error: { code: 'SERVER_ERROR', message: 'Oops.' } }),
+    );
     fetchMock.mockResolvedValue(reply(200, DATA));
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByText('ClaimTrack management summary')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('ClaimTrack management summary')).toBeInTheDocument(),
+    );
   });
 });

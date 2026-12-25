@@ -47,7 +47,12 @@ describe('auditQuerySchema', () => {
 
 describe('auditExportQuerySchema', () => {
   it('accepts the same filters but ignores paging', () => {
-    const query = auditExportQuerySchema.parse({ action: 'STATUS_CHANGED', actor: 'Kofi', limit: '5', cursor: '9' });
+    const query = auditExportQuerySchema.parse({
+      action: 'STATUS_CHANGED',
+      actor: 'Kofi',
+      limit: '5',
+      cursor: '9',
+    });
     expect(query.action).toBe('STATUS_CHANGED');
     expect(query).not.toHaveProperty('limit');
     expect(query).not.toHaveProperty('cursor');

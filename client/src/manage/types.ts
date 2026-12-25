@@ -33,7 +33,12 @@ export type DashboardData = {
   receivedByDay: { date: string; count: number }[];
   ageing: { key: string; label: string; count: number }[];
   workload: {
-    people: { id: string; name: string; role: 'CLAIMS_OFFICER' | 'SUPERVISOR'; openClaims: number }[];
+    people: {
+      id: string;
+      name: string;
+      role: 'CLAIMS_OFFICER' | 'SUPERVISOR';
+      openClaims: number;
+    }[];
     unassigned: number;
   };
   attention: {

@@ -15,7 +15,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/Toast';
 import type { AuditEntry, AuditResponse } from '@/manage/types';
 import AuditLogPage from './AuditLogPage';
@@ -44,7 +44,14 @@ function entry(id: number, overrides: Partial<AuditEntry> = {}): AuditEntry {
 const FIRST_PAGE: AuditResponse = {
   entries: [
     entry(3),
-    entry(2, { action: 'LOGIN_FAILED', actorRole: null, actorLabel: null, claimId: null, claimReference: null, detail: 'Unknown email' }),
+    entry(2, {
+      action: 'LOGIN_FAILED',
+      actorRole: null,
+      actorLabel: null,
+      claimId: null,
+      claimReference: null,
+      detail: 'Unknown email',
+    }),
   ],
   nextCursor: null,
 };
@@ -67,12 +74,20 @@ const renderPage = () =>
 
 /** The entries area, once the list has loaded (before that the page shows a loading placeholder instead). */
 const entriesRegion = () => within(screen.getByRole('region', { name: 'Audit entries' }));
-const loadedEntries = async () => within(await screen.findByRole('region', { name: 'Audit entries' }));
+const loadedEntries = async () =>
+  within(await screen.findByRole('region', { name: 'Audit entries' }));
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   auth.role = 'SUPERVISOR';
+  // Only the clock is fixed (Thursday 24 December 2026) so the calendars always open on the same month.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('AuditLogPage: reading entries', () => {
@@ -96,7 +111,10 @@ describe('AuditLogPage: reading entries', () => {
   it('links to the claim for a supervisor but not for an administrator', async () => {
     serve();
     const supervisorView = renderPage();
-    expect(await screen.findByRole('link', { name: 'CLM-2026-000001' })).toHaveAttribute('href', '/staff/claims/c1');
+    expect(await screen.findByRole('link', { name: 'CLM-2026-000001' })).toHaveAttribute(
+      'href',
+      '/staff/claims/c1',
+    );
     supervisorView.unmount();
 
     auth.role = 'ADMIN';
@@ -112,7 +130,9 @@ describe('AuditLogPage: reading entries', () => {
   });
 
   it('offers to try again when the log cannot be loaded', async () => {
-    fetchMock.mockResolvedValueOnce(reply(500, { error: { code: 'SERVER_ERROR', message: 'Oops.' } }));
+    fetchMock.mockResolvedValueOnce(
+      reply(500, { error: { code: 'SERVER_ERROR', message: 'Oops.' } }),
+    );
     fetchMock.mockResolvedValue(reply(200, FIRST_PAGE));
     renderPage();
 
@@ -126,11 +146,15 @@ describe('AuditLogPage: filters and the CSV link', () => {
     serve();
     renderPage();
     await loadedEntries();
-    expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', '/api/audit/export');
+    expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
+      'href',
+      '/api/audit/export',
+    );
     const callsBefore = asked().length;
 
     fireEvent.change(screen.getByLabelText('Person'), { target: { value: 'kofi' } });
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'From' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tuesday 1 December 2026' }));
     // Typing alone changes nothing.
     expect(asked()).toHaveLength(callsBefore);
 
@@ -159,12 +183,38 @@ describe('AuditLogPage: filters and the CSV link', () => {
     fireEvent.change(screen.getByLabelText('Person'), { target: { value: 'kofi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')).toContain('actor=kofi'),
+      expect(screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')).toContain(
+        'actor=kofi',
+      ),
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', '/api/audit/export');
+    expect(screen.getByRole('link', { name: 'Download CSV' })).toHaveAttribute(
+      'href',
+      '/api/audit/export',
+    );
     expect(screen.getByLabelText('Person')).toHaveValue('');
+  });
+});
+
+describe('AuditLogPage: the date calendars', () => {
+  it('stops the "To" calendar offering days before the "From" day', async () => {
+    serve();
+    renderPage();
+    await loadedEntries();
+
+    fireEvent.click(screen.getByRole('button', { name: 'From' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tuesday 1 December 2026' }));
+    expect(screen.getByRole('button', { name: 'From' })).toHaveTextContent('1 Dec 2026');
+
+    fireEvent.click(screen.getByRole('button', { name: 'To' }));
+    expect(screen.getByRole('button', { name: 'Monday 30 November 2026' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Wednesday 2 December 2026' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
   });
 });
 
@@ -173,8 +223,17 @@ describe('AuditLogPage: paging', () => {
     fetchMock.mockImplementation((url) =>
       Promise.resolve(
         String(url).includes('cursor=40')
-          ? reply(200, { entries: [entry(39, { action: 'NOTE_ADDED', detail: 'Called the customer' })], nextCursor: null })
-          : reply(200, { entries: [entry(41), entry(40, { action: 'LOGOUT', claimId: null, claimReference: null, detail: null })], nextCursor: 40 }),
+          ? reply(200, {
+              entries: [entry(39, { action: 'NOTE_ADDED', detail: 'Called the customer' })],
+              nextCursor: null,
+            })
+          : reply(200, {
+              entries: [
+                entry(41),
+                entry(40, { action: 'LOGOUT', claimId: null, claimReference: null, detail: null }),
+              ],
+              nextCursor: 40,
+            }),
       ),
     );
     renderPage();

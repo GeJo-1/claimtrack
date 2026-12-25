@@ -30,18 +30,26 @@ describe('audit filters', () => {
 
     const entries = res.body.entries as { actorLabel: string | null }[];
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries.every((entry) => (entry.actorLabel ?? '').toLowerCase().includes('asante'))).toBe(true);
+    expect(
+      entries.every((entry) => (entry.actorLabel ?? '').toLowerCase().includes('asante')),
+    ).toBe(true);
   });
 
   it('matches part of a claim reference', async () => {
     const supervisor = await signIn(EMAILS.supervisor);
     const all = await supervisor.agent.get('/api/audit?limit=100');
-    const sample = (all.body.entries as { claimReference: string | null }[]).find((entry) => entry.claimReference);
+    const sample = (all.body.entries as { claimReference: string | null }[]).find(
+      (entry) => entry.claimReference,
+    );
     if (!sample?.claimReference) return; // no claim entries yet: nothing to match
     const part = sample.claimReference.slice(-6);
 
-    const res = await supervisor.agent.get(`/api/audit?claimReference=${encodeURIComponent(part)}&limit=100`);
-    const refs = (res.body.entries as { claimReference: string | null }[]).map((entry) => entry.claimReference);
+    const res = await supervisor.agent.get(
+      `/api/audit?claimReference=${encodeURIComponent(part)}&limit=100`,
+    );
+    const refs = (res.body.entries as { claimReference: string | null }[]).map(
+      (entry) => entry.claimReference,
+    );
     expect(refs).toContain(sample.claimReference);
     expect(refs.every((ref) => (ref ?? '').toLowerCase().includes(part.toLowerCase()))).toBe(true);
   });
@@ -62,7 +70,9 @@ describe('GET /api/audit/export', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/csv/);
-    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="claimtrack-audit-\d{4}-\d{2}-\d{2}\.csv"$/);
+    expect(res.headers['content-disposition']).toMatch(
+      /^attachment; filename="claimtrack-audit-\d{4}-\d{2}-\d{2}\.csv"$/,
+    );
     expect(['true', 'false']).toContain(res.headers['x-export-truncated']);
 
     const text = withoutBom(res.text);
@@ -86,7 +96,9 @@ describe('GET /api/audit/export', () => {
 
   it('refuses a filter that does not exist', async () => {
     const supervisor = await signIn(EMAILS.supervisor);
-    expect((await supervisor.agent.get('/api/audit/export?action=DELETE_EVERYTHING')).status).toBe(400);
+    expect((await supervisor.agent.get('/api/audit/export?action=DELETE_EVERYTHING')).status).toBe(
+      400,
+    );
   });
 });
 
@@ -105,9 +117,13 @@ describe('GET /api/staff/reports/claims.csv', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/csv/);
-    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="claimtrack-claims-\d{4}-\d{2}-\d{2}\.csv"$/);
+    expect(res.headers['content-disposition']).toMatch(
+      /^attachment; filename="claimtrack-claims-\d{4}-\d{2}-\d{2}\.csv"$/,
+    );
     const text = withoutBom(res.text);
-    expect(text.startsWith('Reference,Claim type,Status,Priority,Submitted,Days since submission,')).toBe(true);
+    expect(
+      text.startsWith('Reference,Claim type,Status,Priority,Submitted,Days since submission,'),
+    ).toBe(true);
 
     const lines = text.trim().split('\r\n');
     expect(lines.length).toBeGreaterThan(1); // the demo data has submitted claims

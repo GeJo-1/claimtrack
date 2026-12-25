@@ -5,12 +5,13 @@
  * USED BY: "npm test".
  * HOW IT WORKING (plain English): draws the step with a fake server. A blank form shows the
  *   shared rules' messages and sends nothing. A valid form sends the answers to the right
- *   address, then moves on.
+ *   address, then moves on. The incident date is chosen the way a customer does it: open
+ *   ClaimTrack's calendar and press "Today".
  * RELATED REQUIREMENT: Section 5.3 and Section 9 (tests)
  * ============================================================
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StepIncident } from './StepIncident';
@@ -60,9 +61,9 @@ describe('StepIncident', () => {
     render(<StepIncident claim={CLAIM} onSaved={onSaved} onBack={vi.fn()} onNext={onNext} />);
 
     await user.type(screen.getByLabelText('Policy number'), 'FIR-12345');
-    fireEvent.change(screen.getByLabelText('Date of the incident'), {
-      target: { value: new Date().toISOString().slice(0, 10) },
-    });
+    // The date is chosen in ClaimTrack's own calendar: open it, then press "Today".
+    await user.click(screen.getByRole('button', { name: 'Date of the incident' }));
+    await user.click(screen.getByRole('button', { name: 'Today' }));
     await user.type(screen.getByLabelText('Where did it happen?'), 'Madina, Accra');
     await user.click(screen.getByRole('button', { name: 'Save and continue' }));
 
@@ -72,5 +73,16 @@ describe('StepIncident', () => {
     expect(onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ policyNumber: 'FIR-12345', wizardStep: 2 }),
     );
+  });
+
+  it('shows the chosen day in words in the date box', async () => {
+    const user = userEvent.setup();
+    render(<StepIncident claim={CLAIM} onSaved={vi.fn()} onBack={vi.fn()} onNext={vi.fn()} />);
+
+    const box = screen.getByRole('button', { name: 'Date of the incident' });
+    expect(box).toHaveTextContent('Choose a date');
+    await user.click(box);
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    expect(box).not.toHaveTextContent('Choose a date');
   });
 });

@@ -43,7 +43,13 @@ describe('csvCell', () => {
 
 describe('toCsv', () => {
   it('writes the byte-order mark, the header, the rows, and CRLF line ends', () => {
-    const file = toCsv(['A', 'B'], [['one', 2], ['x,y', null]]);
+    const file = toCsv(
+      ['A', 'B'],
+      [
+        ['one', 2],
+        ['x,y', null],
+      ],
+    );
     expect(file).toBe('\uFEFFA,B\r\none,2\r\n"x,y",\r\n');
   });
 

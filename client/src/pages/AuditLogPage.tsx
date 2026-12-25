@@ -22,6 +22,7 @@ import { Link } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { DatePicker } from '@/components/DatePicker';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { Input } from '@/components/Input';
@@ -58,7 +59,9 @@ function EntryRow({ entry, canOpen }: { entry: AuditEntry; canOpen: boolean }) {
           <p className="font-semibold">{AUDIT_ACTION_LABELS[entry.action]}</p>
           <p className="text-sm">
             {entry.actorLabel ?? 'System'}
-            {entry.actorRole ? <span className="text-ink/70"> · {ROLE_LABELS[entry.actorRole]}</span> : null}
+            {entry.actorRole ? (
+              <span className="text-ink/70"> · {ROLE_LABELS[entry.actorRole]}</span>
+            ) : null}
             {claim ? (
               <>
                 {' · '}
@@ -75,7 +78,9 @@ function EntryRow({ entry, canOpen }: { entry: AuditEntry; canOpen: boolean }) {
               </>
             ) : null}
           </p>
-          {entry.detail ? <p className="mt-1 wrap-break-word text-sm text-ink/80">{entry.detail}</p> : null}
+          {entry.detail ? (
+            <p className="mt-1 wrap-break-word text-sm text-ink/80">{entry.detail}</p>
+          ) : null}
         </div>
       </Card>
     </li>
@@ -148,17 +153,26 @@ export default function AuditLogPage() {
           <p className="eyebrow">Management</p>
           <h1 className="text-h1">Audit log</h1>
           <p className="mt-1 max-w-2xl text-ink/70">
-            Who did what, and when. Entries are written by the system and cannot be edited or deleted.
+            Who did what, and when. Entries are written by the system and cannot be edited or
+            deleted.
           </p>
         </div>
-        <a href={`/api/audit/export${filterQuery ? `?${filterQuery}` : ''}`} download className={LINK_BUTTON}>
+        <a
+          href={`/api/audit/export${filterQuery ? `?${filterQuery}` : ''}`}
+          download
+          className={LINK_BUTTON}
+        >
           Download CSV
         </a>
       </div>
 
       <form onSubmit={apply} aria-label="Audit filters" className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Select label="Action" value={draft.action} onChange={(event) => set({ action: event.target.value })}>
+          <Select
+            label="Action"
+            value={draft.action}
+            onChange={(event) => set({ action: event.target.value })}
+          >
             <option value="">All actions</option>
             {AUDIT_ACTIONS.map((action) => (
               <option key={action} value={action}>
@@ -166,7 +180,11 @@ export default function AuditLogPage() {
               </option>
             ))}
           </Select>
-          <Select label="Role" value={draft.role} onChange={(event) => set({ role: event.target.value })}>
+          <Select
+            label="Role"
+            value={draft.role}
+            onChange={(event) => set({ role: event.target.value })}
+          >
             <option value="">All roles</option>
             {ROLES.map((role) => (
               <option key={role} value={role}>
@@ -190,21 +208,32 @@ export default function AuditLogPage() {
             maxLength={30}
             autoComplete="off"
           />
-          <Input
+          <DatePicker
             label="From"
-            type="date"
             value={draft.from}
-            onChange={(event) => set({ from: event.target.value })}
+            max={draft.to || undefined}
+            onChange={(from) => set({ from })}
           />
-          <Input label="To" type="date" value={draft.to} onChange={(event) => set({ to: event.target.value })} />
+          <DatePicker
+            label="To"
+            value={draft.to}
+            min={draft.from || undefined}
+            onChange={(to) => set({ to })}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit">Apply filters</Button>
-          <Button type="button" variant="secondary" onClick={clear} disabled={filterCount === 0 && countAuditFilters(draft) === 0}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={clear}
+            disabled={filterCount === 0 && countAuditFilters(draft) === 0}
+          >
             Clear filters
           </Button>
           <p className="text-sm text-ink/70">
-            Dates cover whole days in UTC. Times below follow your device&apos;s clock; the CSV uses UTC.
+            Dates cover whole days in UTC. Times below follow your device&apos;s clock; the CSV uses
+            UTC.
           </p>
         </div>
       </form>
@@ -221,10 +250,17 @@ export default function AuditLogPage() {
         <EmptyState
           icon="search"
           title="No entries match"
-          description={filterCount > 0 ? 'Try removing a filter or widening the dates.' : 'Nothing has been recorded yet.'}
+          description={
+            filterCount > 0
+              ? 'Try removing a filter or widening the dates.'
+              : 'Nothing has been recorded yet.'
+          }
         />
       ) : (
-        <section aria-label="Audit entries" className={loading ? 'opacity-60 transition-opacity' : undefined}>
+        <section
+          aria-label="Audit entries"
+          className={loading ? 'opacity-60 transition-opacity' : undefined}
+        >
           <ul className="grid gap-2">
             {entries.map((entry) => (
               <EntryRow key={entry.id} entry={entry} canOpen={canOpenClaims} />
@@ -244,8 +280,8 @@ export default function AuditLogPage() {
       )}
 
       <p className="max-w-3xl text-sm text-ink/70">
-        Opening this screen or downloading the file is not itself recorded in the log yet. That is a known limit of
-        this prototype.
+        Opening this screen or downloading the file is not itself recorded in the log yet. That is a
+        known limit of this prototype.
       </p>
     </div>
   );

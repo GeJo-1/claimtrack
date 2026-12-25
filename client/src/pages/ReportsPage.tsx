@@ -40,7 +40,15 @@ const PRINT_STYLE = `
 // ------------------------------------------------------------
 // SECTION 1: Small table pieces
 // ------------------------------------------------------------
-function Table({ caption, head, children }: { caption: string; head: [string, string]; children: ReactNode }) {
+function Table({
+  caption,
+  head,
+  children,
+}: {
+  caption: string;
+  head: [string, string];
+  children: ReactNode;
+}) {
   return (
     <table className="w-full border-collapse text-left">
       <caption className="mb-1 text-left text-h3">{caption}</caption>
@@ -85,7 +93,8 @@ export default function ReportsPage() {
         <p className="eyebrow">Management</p>
         <h1 className="text-h1">Reports</h1>
         <p className="mt-1 max-w-2xl text-ink/70">
-          A printable summary and two files that open in Excel. All figures are counts of real records.
+          A printable summary and two files that open in Excel. All figures are counts of real
+          records.
         </p>
       </div>
 
@@ -104,9 +113,18 @@ export default function ReportsPage() {
             </a>
           </div>
           <ul className="grid gap-1 text-sm text-ink/70">
-            <li>The claims register has one row per submitted claim. It has no customer names, contact details or amounts.</li>
-            <li>The audit log file holds up to 5,000 of the newest entries. Use the Audit log screen to filter it first.</li>
-            <li>Nothing here shows savings, time saved or forecasts: the prototype only counts what it recorded.</li>
+            <li>
+              The claims register has one row per submitted claim. It has no customer names, contact
+              details or amounts.
+            </li>
+            <li>
+              The audit log file holds up to 5,000 of the newest entries. Use the Audit log screen
+              to filter it first.
+            </li>
+            <li>
+              Nothing here shows savings, time saved or forecasts: the prototype only counts what it
+              recorded.
+            </li>
           </ul>
         </Card>
       </section>
@@ -119,7 +137,10 @@ export default function ReportsPage() {
       ) : data === undefined ? (
         <ErrorState onRetry={reload} />
       ) : (
-        <article aria-label="Management summary" className={loading ? 'opacity-60 transition-opacity' : undefined}>
+        <article
+          aria-label="Management summary"
+          className={loading ? 'opacity-60 transition-opacity' : undefined}
+        >
           <Card className="grid gap-6 print:border-0 print:shadow-none">
             <div className="grid gap-1 border-b border-line pb-3">
               <h2 className="text-h2">ClaimTrack management summary</h2>
@@ -153,7 +174,11 @@ export default function ReportsPage() {
 
               <Table caption="Claims by status" head={['Status', 'Claims']}>
                 {data.byStatus.map((item) => (
-                  <Row key={item.status} label={CLAIM_STATUS_LABELS[item.status]} value={item.count} />
+                  <Row
+                    key={item.status}
+                    label={CLAIM_STATUS_LABELS[item.status]}
+                    value={item.count}
+                  />
                 ))}
               </Table>
 
@@ -171,15 +196,20 @@ export default function ReportsPage() {
 
               <Table caption="Open claims per person" head={['Person', 'Open claims']}>
                 {data.workload.people.map((person) => (
-                  <Row key={person.id} label={`${person.name} (${ROLE_LABELS[person.role]})`} value={person.openClaims} />
+                  <Row
+                    key={person.id}
+                    label={`${person.name} (${ROLE_LABELS[person.role]})`}
+                    value={person.openClaims}
+                  />
                 ))}
                 <Row label="Unassigned" value={data.workload.unassigned} />
               </Table>
             </div>
 
             <p className="border-t border-line pt-3 text-sm text-ink/70">
-              Every figure is a count or average of records in ClaimTrack at the time above. Open means the insurer
-              still has work to do; drafts are never counted. NIC deadlines follow the rules set in the SLA monitor.
+              Every figure is a count or average of records in ClaimTrack at the time above. Open
+              means the insurer still has work to do; drafts are never counted. NIC deadlines follow
+              the rules set in the SLA monitor.
             </p>
           </Card>
         </article>

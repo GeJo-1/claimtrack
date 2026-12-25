@@ -8,7 +8,7 @@
  *   after the person leaves a field or presses Continue, so nobody is scolded mid-typing
  *   3) once everything is valid the step saves by itself (see useAutosave) 4) Continue saves
  *   right away and moves on only if the save worked 5) the date picker is limited to the last
- *   365 days, the rule the server enforces.
+ *   365 days, the rule the server enforces (the calendar greys out every other day).
  * RELATED REQUIREMENT: Section 5.3 (wizard step 2); Section 5.1 (validate input)
  * ============================================================
  */
@@ -20,6 +20,7 @@ import {
   incidentStepSchema,
   type FieldErrors,
 } from '@claimtrack/shared';
+import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
 import { api } from '@/lib/api';
 import { SaveIndicator } from './SaveIndicator';
@@ -85,6 +86,8 @@ export function StepIncident({ claim, onSaved, onBack, onNext }: StepProps) {
 
   const change = (field: keyof Values) => (event: ChangeEvent<HTMLInputElement>) =>
     setValues((previous) => ({ ...previous, [field]: event.target.value }));
+  const changeDate = (incidentDate: string) =>
+    setValues((previous) => ({ ...previous, incidentDate }));
   const touch = (field: string) => () => setTouched((previous) => ({ ...previous, [field]: true }));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -115,14 +118,13 @@ export function StepIncident({ claim, onSaved, onBack, onNext }: StepProps) {
           onBlur={touch('policyNumber')}
           error={message('policyNumber')}
         />
-        <Input
+        <DatePicker
           label="Date of the incident"
           hint="You can claim for incidents up to a year ago."
-          type="date"
           min={limits.min}
           max={limits.max}
           value={values.incidentDate}
-          onChange={change('incidentDate')}
+          onChange={changeDate}
           onBlur={touch('incidentDate')}
           error={message('incidentDate')}
         />

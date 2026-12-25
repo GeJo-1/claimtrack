@@ -21,7 +21,13 @@ describe('auditFilterQuery', () => {
 
   it('names each filter the way the server expects, trimming spaces', () => {
     const query = new URLSearchParams(
-      auditFilterQuery({ ...NO_AUDIT_FILTERS, action: 'STATUS_CHANGED', role: 'SUPERVISOR', person: '  Kofi ', claim: ' CLM-2026 ' }),
+      auditFilterQuery({
+        ...NO_AUDIT_FILTERS,
+        action: 'STATUS_CHANGED',
+        role: 'SUPERVISOR',
+        person: '  Kofi ',
+        claim: ' CLM-2026 ',
+      }),
     );
     expect(query.get('action')).toBe('STATUS_CHANGED');
     expect(query.get('actorRole')).toBe('SUPERVISOR');
@@ -30,12 +36,21 @@ describe('auditFilterQuery', () => {
   });
 
   it('covers a whole day at each end of the date range', () => {
-    const query = new URLSearchParams(auditFilterQuery({ ...NO_AUDIT_FILTERS, from: '2026-12-01', to: '2026-12-05' }));
+    const query = new URLSearchParams(
+      auditFilterQuery({ ...NO_AUDIT_FILTERS, from: '2026-12-01', to: '2026-12-05' }),
+    );
     expect(query.get('from')).toBe('2026-12-01T00:00:00.000Z');
     expect(query.get('to')).toBe('2026-12-05T23:59:59.999Z');
   });
 
   it('counts only filters that are filled in', () => {
-    expect(countAuditFilters({ ...NO_AUDIT_FILTERS, action: 'LOGOUT', person: '   ', from: '2026-12-01' })).toBe(2);
+    expect(
+      countAuditFilters({
+        ...NO_AUDIT_FILTERS,
+        action: 'LOGOUT',
+        person: '   ',
+        from: '2026-12-01',
+      }),
+    ).toBe(2);
   });
 });

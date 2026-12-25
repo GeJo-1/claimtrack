@@ -21,7 +21,14 @@ export type AuditFilters = {
   to: string;
 };
 
-export const NO_AUDIT_FILTERS: AuditFilters = { action: '', role: '', person: '', claim: '', from: '', to: '' };
+export const NO_AUDIT_FILTERS: AuditFilters = {
+  action: '',
+  role: '',
+  person: '',
+  claim: '',
+  from: '',
+  to: '',
+};
 
 /** How many filters are filled in. */
 export const countAuditFilters = (filters: AuditFilters): number =>
