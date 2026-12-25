@@ -122,7 +122,8 @@
   --surface-brand-text: var(--brand-primary-700);
   --surface-brand-solid: var(--brand-primary-700);
   --surface-focus: var(--brand-primary-500);
-  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 80%, var(--brand-primary-900));
+  /* Deeper than the solid button red, so danger text stays readable on its own pale tint. */
+  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 66%, var(--brand-primary-900));
   /* "Well" = the slightly darker, pressed-in colour inside text fields. */
   --surface-well: color-mix(in srgb, var(--surface-ink) 4%, var(--surface-card));
   /* Light source: the bright rim along the top of raised things, and the shadow tint. */
@@ -137,7 +138,7 @@
   --surface-brand-text: var(--brand-primary-300);
   --surface-brand-solid: var(--brand-primary-700);
   --surface-focus: var(--brand-primary-300);
-  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 60%, var(--brand-ink-dark));
+  --surface-danger: color-mix(in srgb, var(--brand-status-declined) 48%, var(--brand-ink-dark));
   --surface-well: color-mix(in srgb, black 22%, var(--surface-card));
   --lit: rgb(255 255 255 / 0.08);
   --shadow-tint: black;

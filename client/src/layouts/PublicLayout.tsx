@@ -94,7 +94,8 @@ export function PublicLayout() {
             className="flex shrink-0 items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-brand sm:text-h3"
           >
             <LogoMark size={30} decorative />
-            {brand.name}
+            {/* On the very smallest phones only the mark is shown, so the header buttons fit. */}
+            <span className="max-[22rem]:sr-only">{brand.name}</span>
           </Link>
 
           {/* Wide screens: the section links sit in the header. */}

@@ -142,7 +142,7 @@ export default function NotificationsPage() {
                         {item.title}
                       </h2>
                       {unread ? (
-                        <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink">
+                        <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-on-accent">
                           New
                         </span>
                       ) : null}

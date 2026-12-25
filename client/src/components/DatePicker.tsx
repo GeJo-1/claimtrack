@@ -292,7 +292,7 @@ export function DatePicker({
         }}
         className="ct-field flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-base"
       >
-        <span className={cn('min-w-0 flex-1 truncate', chosen === '' && 'text-ink/60')}>
+        <span className={cn('min-w-0 flex-1 truncate', chosen === '' && 'text-ink/70')}>
           {chosen === '' ? 'Choose a date' : formatShort(chosen)}
         </span>
         {/* A small desk-calendar mark, drawn here so it matches the rest of the system's line weight. */}
@@ -405,7 +405,7 @@ export function DatePicker({
                           key={short}
                           role="columnheader"
                           aria-label={WEEKDAY_NAMES[index]}
-                          className="text-center text-xs font-semibold uppercase tracking-wider text-ink/60"
+                          className="text-center text-xs font-semibold uppercase tracking-wider text-ink/70"
                         >
                           {short}
                         </span>
@@ -444,7 +444,7 @@ export function DatePicker({
                                           ? column >= 5
                                             ? 'text-brand'
                                             : 'text-ink'
-                                          : 'text-ink/55',
+                                          : 'text-ink/65',
                                         today && 'ring-2 ring-inset ring-accent-500',
                                       ),
                                   blocked && 'cursor-not-allowed opacity-35',

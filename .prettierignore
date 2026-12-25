@@ -5,3 +5,5 @@ playwright-report
 server/storage
 package-lock.json
 server/src/generated/
+e2e/.auth
+e2e/.output

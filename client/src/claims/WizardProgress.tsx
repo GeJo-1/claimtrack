@@ -59,7 +59,7 @@ export function WizardProgress({ current, reachable, onGo }: WizardProgressProps
                   'grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold',
                   done && 'bg-brand-solid text-on-primary',
                   active && 'border-2 border-brand bg-card text-brand',
-                  !done && !active && 'border border-edge bg-card text-ink/60',
+                  !done && !active && 'border border-edge bg-card text-ink/70',
                 )}
               >
                 {done ? <Icon name="check" size={18} weight="regular" /> : item.step}
@@ -78,7 +78,7 @@ export function WizardProgress({ current, reachable, onGo }: WizardProgressProps
                 <button
                   type="button"
                   onClick={() => onGo(item.step)}
-                  className="flex items-center gap-2 rounded-full"
+                  className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full"
                 >
                   {content}
                 </button>

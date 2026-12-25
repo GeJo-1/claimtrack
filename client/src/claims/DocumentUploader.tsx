@@ -5,7 +5,7 @@
  * USED BY: client/src/claims/StepReview.tsx (the checklist), and
  *   client/src/claims/InformationRequestPanel.tsx (files for a reply, with no checklist)
  * HOW IT WORKS (plain English): 1) one card per checklist item shows the files added for it,
- *   or "Not added yet" 2) "Add file" opens the device's file picker (a phone offers the camera
+ *   or "Not added yet" 2) "Add a file" opens the device's file picker (a phone offers the camera
  *   and gallery) 3) the file is checked on this device first (type, size), then sent to the
  *   server, which checks it again by looking INSIDE the file 4) a file can be downloaded again
  *   or removed while the claim is still a draft (or, for a reply, while that request is open)
@@ -89,10 +89,14 @@ function DocumentGroup({
           variant="secondary"
           loading={busy}
           disabled={disabled}
-          aria-label={`Add a file for ${title}`}
+          // The spoken name must START WITH the words on the button, so voice control ("click Add
+          // another") and screen readers agree with what people see.
+          aria-label={
+            files.length > 0 ? `Add another file for ${title}` : `Add a file for ${title}`
+          }
           onClick={onAdd}
         >
-          {files.length > 0 ? 'Add another' : 'Add file'}
+          {files.length > 0 ? 'Add another' : 'Add a file'}
         </Button>
       </div>
 
