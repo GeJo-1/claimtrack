@@ -99,10 +99,6 @@ const StaffDocumentPage = lazyPage(() => import('@/pages/StaffDocumentPage'));
 const StaffHomePage = lazyPage(() => import('@/pages/StaffHomePage'));
 const StaffQueuePage = lazyPage(() => import('@/pages/StaffQueuePage'));
 
-// Development only. In the real build the condition is false, so this page is left out
-// of the download completely.
-const DesignGallery = import.meta.env.DEV ? lazyPage(() => import('@/pages/DesignGallery')) : null;
-
 // ------------------------------------------------------------
 // SECTION 3: The route table
 // ------------------------------------------------------------
@@ -169,10 +165,7 @@ export function AppRoutes() {
         </Route>
       </Route>
 
-      {/* 4. DEVELOPMENT ONLY: the design gallery from Stage 1 (removed before hand-over) */}
-      {DesignGallery ? <Route path="/design" element={<DesignGallery />} /> : null}
-
-      {/* 5. EVERYTHING ELSE */}
+      {/* 4. EVERYTHING ELSE */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

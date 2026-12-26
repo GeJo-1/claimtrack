@@ -41,13 +41,6 @@ function savedDestination(state: unknown): string | null {
   return typeof from === 'string' && from.startsWith('/') ? from : null;
 }
 
-/** "/" sends people to the right place. */
-export function RootRedirect() {
-  const { status, user } = useAuth();
-  if (status === 'loading') return <FullPageLoader />;
-  return <Navigate to={user ? homeFor(user.role) : '/login'} replace />;
-}
-
 /** Pages for signed-out people (sign in, register). */
 export function GuestOnly() {
   const { status, user } = useAuth();
