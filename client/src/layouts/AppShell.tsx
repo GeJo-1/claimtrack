@@ -10,12 +10,16 @@
  *   ends the session), then the guards send the person to the sign-in page 4) every role gets a
  *   "My profile" link (in the menu, and on the name shown in the header) and the footer links to the
  *   privacy notice. Later steps add links to NAV_BY_ROLE as the pages are built.
+ *   5) customers on phones (below 640 px) get a tab bar fixed to the bottom of the screen (CustomerTabBar)
+ *   instead of the top menu, so the main places are under the thumb; the matching top links and the header
+ *   bell are hidden on phones, so each destination appears once on any screen size. The tab bar is left
+ *   out on the claim wizard, which has its own step buttons.
  * RELATED REQUIREMENT: Section 4 (roles); Goal 2 (accessibility)
  * ============================================================
  */
 
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ROLE_LABELS, type Role } from '@claimtrack/shared';
 import { useAuth } from '@/auth/AuthContext';
 import { homeFor } from '@/auth/homeFor';
@@ -29,6 +33,8 @@ import { messageFor } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { NotificationBell } from '@/notifications/NotificationBell';
 import { NotificationsProvider } from '@/notifications/NotificationsProvider';
+import { CustomerTabBar } from './CustomerTabBar';
+import { tabBarVisible } from './customerTabs';
 import { STAFF_NAV, StaffSidebar, SUPERVISOR_MENU, type StaffNavItem } from './StaffSidebar';
 
 // ------------------------------------------------------------
@@ -62,9 +68,12 @@ function ShellFrame() {
   const { user, signOut } = useAuth();
   const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
+  const { pathname } = useLocation();
   if (!user) return null; // the guards make sure this never happens
   // Officers and supervisors get a left sidebar on wide screens; everyone else keeps the top menu.
   const isStaff = user.role === 'CLAIMS_OFFICER' || user.role === 'SUPERVISOR';
+  // Customers on phones get the bottom tab bar (and so do not need the top links or the header bell there).
+  const showTabs = user.role === 'CUSTOMER' && tabBarVisible(pathname);
 
   async function handleSignOut(): Promise<void> {
     setSigningOut(true);
@@ -99,7 +108,9 @@ function ShellFrame() {
           <nav
             aria-label="Main"
             className={cn(
-              'order-last flex w-full gap-1 overflow-x-auto sm:order-0 sm:w-auto sm:flex-1',
+              'order-last w-full gap-1 overflow-x-auto sm:order-0 sm:w-auto sm:flex-1',
+              // Below 640 px the tab bar replaces this menu; from 640 px up the menu is shown as usual.
+              showTabs ? 'hidden sm:flex' : 'flex',
               isStaff ? 'lg:hidden' : undefined,
             )}
           >
@@ -134,7 +145,10 @@ function ShellFrame() {
 
           <div className="ml-auto flex items-center gap-3">
             <ThemeToggle />
-            <NotificationBell />
+            {/* On phones the tab bar has its own Notifications tab, so the bell would repeat it. */}
+            <div className={showTabs ? 'hidden sm:block' : undefined}>
+              <NotificationBell />
+            </div>
             <Link
               to="/profile"
               className="hidden rounded-control px-2 py-1 text-right text-sm leading-tight hover:bg-well sm:block"
@@ -181,17 +195,25 @@ function ShellFrame() {
         </main>
       )}
 
-      <footer className="border-t border-line py-4 text-center text-sm text-ink/70">
+      {/* The extra space under the footer on phones keeps it clear of the fixed tab bar. */}
+      <footer
+        className={cn(
+          'border-t border-line pt-4 text-center text-sm text-ink/70',
+          showTabs ? 'pb-24 sm:pb-4' : 'pb-4',
+        )}
+      >
         Demonstration system. Synthetic data only.{' '}
         <Link to="/privacy" className="font-semibold underline underline-offset-2">
           Privacy notice
         </Link>
       </footer>
+
+      {showTabs ? <CustomerTabBar /> : null}
     </div>
   );
 }
 
-/** The signed-in frame. It also keeps the header bell's unread count fresh. */
+/** The signed-in frame. It also keeps the unread count (header bell and phone tab bar) fresh. */
 export function AppShell() {
   return (
     <NotificationsProvider>
