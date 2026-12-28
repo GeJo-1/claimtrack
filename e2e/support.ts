@@ -3,8 +3,8 @@
  * FILE: e2e/support.ts
  * PURPOSE: Shared helpers for the real-browser checks: the demo roles, finding pages, and the individual checks.
  * USED BY: auth.setup.ts, responsive.spec.ts, accessibility.spec.ts, screenshots.spec.ts
- * HOW IT WORKS (plain English): 1) ROLES lists the four demo accounts (the password is the synthetic one
- *   from the seed data, not a real secret) 2) pagesFor() signs in as a role and follows the links it can
+ * HOW IT WORKS (plain English): 1) ROLES lists the four demo accounts and the sign-in page each one uses (the
+ *   password is the synthetic one from the seed data, not a real secret) 2) pagesFor() signs in as a role and follows the links it can
  *   see, so the tests visit every screen that role really has without a hand-written list 3) the checks
  *   look for a page wider than the screen, buttons and fields smaller than a fingertip (44 px), and
  *   errors in the browser console.
@@ -24,12 +24,31 @@ export const BASE_URL = 'http://localhost:5173';
 /** The synthetic password from the seed data. It protects demo accounts only. */
 export const DEMO_PASSWORD = 'ClaimTrack#2026';
 
+// Each role signs in on its own page: customers, claims staff and administrators have separate doors.
 export const ROLES = [
-  { key: 'customer', label: 'Customer', email: 'kojo.appiah@claimtrack.demo' },
-  { key: 'officer', label: 'Claims officer', email: 'kofi.asante@claimtrack.demo' },
-  { key: 'supervisor', label: 'Supervisor', email: 'kwame.boateng@claimtrack.demo' },
-  { key: 'admin', label: 'Administrator', email: 'efua.owusu@claimtrack.demo' },
+  { key: 'customer', label: 'Customer', email: 'kojo.appiah@claimtrack.demo', login: '/login' },
+  {
+    key: 'officer',
+    label: 'Claims officer',
+    email: 'kofi.asante@claimtrack.demo',
+    login: '/staff-login',
+  },
+  {
+    key: 'supervisor',
+    label: 'Supervisor',
+    email: 'kwame.boateng@claimtrack.demo',
+    login: '/staff-login',
+  },
+  {
+    key: 'admin',
+    label: 'Administrator',
+    email: 'efua.owusu@claimtrack.demo',
+    login: '/admin-login',
+  },
 ] as const;
+
+/** The three sign-in pages. A page that sends a signed-in test to one of these has lost its session. */
+export const LOGIN_PAGES: readonly string[] = ['/login', '/staff-login', '/admin-login'];
 
 export type RoleKey = (typeof ROLES)[number]['key'];
 
@@ -42,7 +61,16 @@ export const SIZES = [
 ] as const;
 
 /** Pages anyone can open without signing in. */
-export const PUBLIC_PAGES = ['/', '/login', '/register', '/no-such-page-for-the-test'];
+export const PUBLIC_PAGES = [
+  '/',
+  '/login',
+  '/register',
+  '/staff-portal',
+  '/staff-login',
+  '/admin-login',
+  '/privacy',
+  '/no-such-page-for-the-test',
+];
 
 // ------------------------------------------------------------
 // SECTION 2: Saved sign-ins
@@ -107,9 +135,9 @@ export async function openPage(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: 'load' });
   await settle(page);
   const landed = new URL(page.url()).pathname;
-  if (landed === '/login' && path !== '/login') {
+  if (LOGIN_PAGES.includes(landed) && path !== landed) {
     throw new Error(
-      `${path} sent the browser to the sign-in page. Run the command again to save a fresh sign-in.`,
+      `${path} sent the browser to a sign-in page (${landed}). Run the command again to save a fresh sign-in.`,
     );
   }
 }

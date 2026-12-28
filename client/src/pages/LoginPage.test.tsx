@@ -5,7 +5,8 @@
  *   message for wrong details, and moves on after a successful sign-in.
  * USED BY: "npm test".
  * HOW IT WORKS (plain English): draws the real page with the real sign-in state, but a fake
- *   server answers the network calls. Then it types like a person and checks the screen.
+ *   server answers the network calls. Then it types like a person and checks the screen. It also checks
+ *   that this is the CUSTOMER page: it tells the server so and links to the staff and administrator pages.
  * RELATED REQUIREMENT: Section 5.1 (login); Goal 2 (accessible forms); Section 9 (tests)
  * ============================================================
  */
@@ -13,7 +14,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '@/auth/AuthContext';
 import { GuestOnly } from '@/auth/RouteGuards';
 import { ToastProvider } from '@/components/Toast';
@@ -58,8 +59,19 @@ function renderLogin() {
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('VITE_DEMO_MODE', 'true'); // the demo shortcuts are shown
   setCsrfToken(null);
 });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+/** What the page sent to the server when it signed in (the first sign-in request). */
+function loginBody(): unknown {
+  const init = loginCalls()[0]?.[1] as { body?: unknown } | undefined;
+  return JSON.parse(String(init?.body));
+}
 
 describe('the sign-in page', () => {
   it('asks for the missing answers without calling the server', async () => {
@@ -115,5 +127,61 @@ describe('the sign-in page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('Customer home')).toBeInTheDocument();
+  });
+
+  it('tells the server it is the customer sign-in page', async () => {
+    fakeServer(() =>
+      reply(200, {
+        user: {
+          id: 'u1',
+          email: 'kojo.appiah@claimtrack.demo',
+          firstName: 'Kojo',
+          lastName: 'Appiah',
+          role: 'CUSTOMER',
+        },
+        csrfToken: 'token-123',
+      }),
+    );
+    renderLogin();
+
+    await userEvent.type(
+      await screen.findByLabelText('Email address'),
+      'kojo.appiah@claimtrack.demo',
+    );
+    await userEvent.type(screen.getByLabelText('Password'), 'Correct-pass-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await screen.findByText('Customer home');
+    expect(loginBody()).toMatchObject({ portal: 'customer' });
+  });
+
+  it('offers customers an account, and points staff and administrators to their own pages', async () => {
+    fakeServer(() => reply(200, {}));
+    renderLogin();
+    await screen.findByLabelText('Email address');
+
+    expect(screen.getByRole('link', { name: 'Create a customer account' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    expect(screen.getByRole('link', { name: 'Staff sign-in' })).toHaveAttribute(
+      'href',
+      '/staff-login',
+    );
+    expect(screen.getByRole('link', { name: 'Administrator sign-in' })).toHaveAttribute(
+      'href',
+      '/admin-login',
+    );
+  });
+
+  it('shows the customer demo shortcut only, not the staff or administrator ones', async () => {
+    fakeServer(() => reply(200, {}));
+    renderLogin();
+    await screen.findByLabelText('Email address');
+
+    expect(screen.getByRole('button', { name: 'Customer' })).toBeInTheDocument();
+    for (const name of ['Claims officer', 'Supervisor', 'Administrator']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 });

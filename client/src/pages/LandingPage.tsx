@@ -8,12 +8,14 @@
  *   buttons 2) "how it works": the six steps of a claim 3) who uses it 4) claim types, loaded
  *   live from the server 5) how data is protected 6) a closing call to action. Sections slide
  *   in as you scroll (switched off for people who prefer less motion). The buttons adapt to
- *   whether and how the visitor is signed in.
+ *   whether and how the visitor is signed in. This is the CUSTOMER front page; claims staff have
+ *   their own (/staff-portal), linked from the "who uses it" section.
  * RELATED REQUIREMENT: Goals 1 to 4; Section 6.3 (visual direction); Section 6.4 (mobile first)
  * ============================================================
  */
 
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { useAuth } from '@/auth/AuthContext';
 import { homeFor } from '@/auth/homeFor';
@@ -161,6 +163,18 @@ export default function LandingPage() {
               <PointCard key={point.title} point={point} />
             ))}
           </ul>
+        </Reveal>
+        <Reveal>
+          <p className="mt-6 text-ink/80">
+            Do you work for the insurer?{' '}
+            <Link
+              to="/staff-portal"
+              className="font-semibold text-brand underline underline-offset-4"
+            >
+              Go to the staff portal
+            </Link>
+            .
+          </p>
         </Reveal>
       </section>
 

@@ -7,8 +7,9 @@
  *   2) officers and supervisors also get a collapsible left sidebar on wide screens (StaffSidebar)
  *   with a wider work area (supervisors also see their approvals and assignment pages)
  *   a "skip to main content" link helps keyboard users 3) signing out tells the server (which
- *   ends the session), then the guards send the person to the sign-in page. Later steps add
- *   links to NAV_BY_ROLE as the pages are built.
+ *   ends the session), then the guards send the person to the sign-in page 4) every role gets a
+ *   "My profile" link (in the menu, and on the name shown in the header) and the footer links to the
+ *   privacy notice. Later steps add links to NAV_BY_ROLE as the pages are built.
  * RELATED REQUIREMENT: Section 4 (roles); Goal 2 (accessibility)
  * ============================================================
  */
@@ -40,7 +41,10 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   CLAIMS_OFFICER: STAFF_NAV,
   SUPERVISOR: SUPERVISOR_MENU,
   ADMIN: [
-    { to: '/admin', label: 'Administration', icon: 'shield' },
+    { to: '/admin', label: 'Administration', icon: 'shield', end: true },
+    { to: '/admin/users', label: 'Users', icon: 'users' },
+    { to: '/admin/claim-types', label: 'Claim types', icon: 'queue' },
+    { to: '/admin/settings', label: 'Settings', icon: 'clock' },
     { to: '/manage', label: 'Management', icon: 'dashboard', end: true },
     { to: '/manage/sla', label: 'SLA monitor', icon: 'clock' },
     { to: '/manage/insights', label: 'Bottlenecks and flags', icon: 'eye' },
@@ -114,17 +118,33 @@ function ShellFrame() {
                 {item.label}
               </NavLink>
             ))}
+            {/* Everyone has a profile page, whatever their role. */}
+            <NavLink
+              to="/profile"
+              className={() =>
+                cn(
+                  'ct-nav flex min-h-11 items-center gap-2 px-4 text-base font-semibold whitespace-nowrap',
+                )
+              }
+            >
+              <Icon name="user" weight="duotone" accent />
+              My profile
+            </NavLink>
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
             <ThemeToggle />
             <NotificationBell />
-            <div className="hidden text-right text-sm leading-tight sm:block">
-              <p className="font-semibold">
+            <Link
+              to="/profile"
+              className="hidden rounded-control px-2 py-1 text-right text-sm leading-tight hover:bg-well sm:block"
+              title="My profile"
+            >
+              <span className="block font-semibold">
                 {user.firstName} {user.lastName}
-              </p>
-              <p className="text-ink/70">{ROLE_LABELS[user.role]}</p>
-            </div>
+              </span>
+              <span className="block text-ink/70">{ROLE_LABELS[user.role]}</span>
+            </Link>
             <Button
               variant="secondary"
               icon="signOut"
@@ -162,7 +182,10 @@ function ShellFrame() {
       )}
 
       <footer className="border-t border-line py-4 text-center text-sm text-ink/70">
-        Demonstration system. Synthetic data only.
+        Demonstration system. Synthetic data only.{' '}
+        <Link to="/privacy" className="font-semibold underline underline-offset-2">
+          Privacy notice
+        </Link>
       </footer>
     </div>
   );

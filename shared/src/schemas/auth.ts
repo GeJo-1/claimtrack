@@ -6,7 +6,9 @@
  * HOW IT WORKS (plain English): 1) each schema describes what valid input looks like
  *   2) it also cleans input: trims spaces, lower-cases emails, turns phone numbers
  *   into one standard form 3) anything not listed in a schema is dropped, which
- *   stops a user from sneaking in extra fields such as "role".
+ *   stops a user from sneaking in extra fields such as "role" 4) there are three sign-in pages
+ *   ("portals": customer, staff, administrator); a sign-in says which page it came from, and the
+ *   server refuses a person who uses the wrong page.
  * RELATED REQUIREMENT: Section 5.1 (validate all input); Act 843 (consent captured at sign-up)
  * ============================================================
  */
@@ -63,6 +65,9 @@ const nameSchema = z
   .max(60, 'Use no more than 60 characters.')
   .regex(/^[\p{L}][\p{L}\p{M}' .-]*$/u, 'Use letters only.');
 
+/** The same name rule, shared with the profile page. */
+export const personNameSchema = nameSchema;
+
 /** Accepts 024 123 4567 or +233 24 123 4567; always returns +233241234567. */
 export const ghanaPhoneSchema = z
   .string()
@@ -75,10 +80,26 @@ export const ghanaPhoneSchema = z
   .transform((value) => (value.startsWith('0') ? `+233${value.slice(1)}` : value));
 
 // ------------------------------------------------------------
-// SECTION 3: Login
+// SECTION 3: The three sign-in pages ("portals") and who belongs to each
+// What it does: names the pages and says which roles may use each one.
+// Why: customers, claims staff and administrators each have their own page. The server uses this
+//      table to refuse, for example, a customer who types their (correct) password on the staff page.
+// ------------------------------------------------------------
+export const PORTALS = ['customer', 'staff', 'admin'] as const;
+export type Portal = (typeof PORTALS)[number];
+
+export const PORTAL_ROLES: Record<Portal, readonly Role[]> = {
+  customer: ['CUSTOMER'],
+  staff: ['CLAIMS_OFFICER', 'SUPERVISOR'],
+  admin: ['ADMIN'],
+};
+
+// ------------------------------------------------------------
+// SECTION 3b: Login
 // What it does: checks the shape of a login attempt.
 // Why: the login password is NOT checked against the new-password policy. Old
 //      passwords must still work, and we never hint at what a valid password looks like.
+//      "portal" is optional so older callers (tests, scripts) keep working; the website always sends it.
 // ------------------------------------------------------------
 export const loginSchema = z.object({
   email: emailSchema,
@@ -86,6 +107,7 @@ export const loginSchema = z.object({
     .string()
     .min(1, 'Enter your password.')
     .max(PASSWORD_MAX_LENGTH, 'That password is too long.'),
+  portal: z.enum(PORTALS).optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

@@ -11,7 +11,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { fieldErrorsFromZod } from '../errors';
-import { ghanaPhoneSchema, loginSchema, passwordSchema, registerSchema } from './auth';
+import { ROLES } from '../roles';
+import {
+  ghanaPhoneSchema,
+  loginSchema,
+  PORTAL_ROLES,
+  PORTALS,
+  passwordSchema,
+  registerSchema,
+} from './auth';
 
 const validRegistration = {
   firstName: 'Ama',
@@ -36,6 +44,33 @@ describe('loginSchema', () => {
   it('drops unknown fields such as "role"', () => {
     const result = loginSchema.parse({ email: 'a@b.com', password: 'x', role: 'ADMIN' });
     expect(result).not.toHaveProperty('role');
+  });
+});
+
+describe('the sign-in pages (portals)', () => {
+  it('accepts each known portal and also a sign-in that names none', () => {
+    for (const portal of PORTALS) {
+      expect(loginSchema.parse({ email: 'a@b.com', password: 'x', portal }).portal).toBe(portal);
+    }
+    expect(loginSchema.parse({ email: 'a@b.com', password: 'x' }).portal).toBeUndefined();
+  });
+
+  it('rejects a portal that does not exist', () => {
+    const result = loginSchema.safeParse({ email: 'a@b.com', password: 'x', portal: 'visitor' });
+    expect(result.success).toBe(false);
+  });
+
+  it('gives every role to exactly one portal', () => {
+    for (const role of ROLES) {
+      const owners = PORTALS.filter((portal) => PORTAL_ROLES[portal].includes(role));
+      expect(owners, role).toHaveLength(1);
+    }
+  });
+
+  it('keeps administrators and customers on pages of their own', () => {
+    expect(PORTAL_ROLES.customer).toEqual(['CUSTOMER']);
+    expect(PORTAL_ROLES.admin).toEqual(['ADMIN']);
+    expect(PORTAL_ROLES.staff).toEqual(['CLAIMS_OFFICER', 'SUPERVISOR']);
   });
 });
 

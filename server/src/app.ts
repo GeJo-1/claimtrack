@@ -11,6 +11,7 @@
  * 6) rate limiters slow down floods and password-guessing
  * 7) /api/auth handles login, logout and "who am I"
  * 8) /api/staff is the officers' and supervisors' work queue and claim workspace
+ * 9) /api/users is the administrator's user management
  * ============================================================
  */
 
@@ -31,6 +32,9 @@ import { customerClaimsRouter } from './routes/customerClaims';
 import { documentsRouter } from './routes/documents';
 import { notificationsRouter } from './routes/notifications';
 import { staffRouter } from './routes/staff';
+import { usersRouter } from './routes/users';
+import { claimTypeSettingsRouter } from './routes/claimTypeSettings';
+import { settingsRouter } from './routes/settings';
 // ------------------------------------------------------------
 // SECTION 1: Create the app
 // What it does: assembles the middleware and routes in order.
@@ -66,6 +70,9 @@ export function createApp(): express.Express {
   app.use('/api/audit', auditRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/staff', staffRouter);
+  app.use('/api/users', usersRouter);
+  app.use('/api/claim-type-settings', claimTypeSettingsRouter);
+  app.use('/api/settings', settingsRouter);
 
   // Health check: confirms the API is running. Contains no private data.
   app.get('/api/health', (_req: Request, res: Response) => {

@@ -7,12 +7,15 @@
  *   (before even looking at the password) 3) checks the password; for an unknown email it still
  *   checks a dummy password so the answer takes the same time 4) on failure: counts it, locks the
  *   account after 5, writes an audit entry, and gives one vague message 5) on success: resets
- *   the counter, ends any old session, starts a new one, writes an audit entry.
+ *   the counter, ends any old session, starts a new one, writes an audit entry 6) the website has
+ *   three sign-in pages (customer, staff, administrator) and says which one was used; a person on
+ *   the WRONG page is refused exactly like a wrong password (same message, counted, audited), so the
+ *   answer never reveals that the account exists.
  * RELATED REQUIREMENT: Section 5.1 (login, lockout, Argon2id); Section 5.4 (audit)
  * ============================================================
  */
 
-import type { AuthUser, LoginInput, Role } from '@claimtrack/shared';
+import { PORTAL_ROLES, type AuthUser, type LoginInput, type Role } from '@claimtrack/shared';
 import { writeAudit, type AuditActor } from '../audit/writeAudit';
 import { prisma } from '../db/prisma';
 import { AppError } from '../errors/AppError';
@@ -145,8 +148,18 @@ export async function loginUser(
     input.password,
   );
 
-  if (!user || !matches || user.status !== 'ACTIVE') {
-    const reason = !user ? 'Unknown email' : !matches ? 'Wrong password' : 'Account is deactivated';
+  // A correct password on the wrong sign-in page (for example a customer on the staff page) is refused.
+  const wrongPage =
+    user !== null && input.portal !== undefined && !PORTAL_ROLES[input.portal].includes(user.role);
+
+  if (!user || !matches || user.status !== 'ACTIVE' || wrongPage) {
+    const reason = !user
+      ? 'Unknown email'
+      : !matches
+        ? 'Wrong password'
+        : user.status !== 'ACTIVE'
+          ? 'Account is deactivated'
+          : `Wrong sign-in page (${input.portal ?? 'unknown'} page, ${user.role} account)`;
     const locked = user
       ? await recordFailure(user, reason, requestId)
       : await recordFailure(null, reason, requestId);

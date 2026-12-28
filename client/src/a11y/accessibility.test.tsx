@@ -30,10 +30,14 @@ import { StatusPill } from '@/components/StatusPill';
 import { Textarea } from '@/components/Textarea';
 import { ThreadLoader } from '@/components/ThreadLoader';
 import { ToastProvider } from '@/components/Toast';
+import AdminLoginPage from '@/pages/AdminLoginPage';
 import ForbiddenPage from '@/pages/ForbiddenPage';
 import LoginPage from '@/pages/LoginPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import RegisterPage from '@/pages/RegisterPage';
+import StaffLoginPage from '@/pages/StaffLoginPage';
+import PrivacyPage from '@/pages/PrivacyPage';
+import StaffPortalPage from '@/pages/StaffPortalPage';
 import { accessibilityProblems } from './axeHelper';
 
 // Sign-in is faked: these pages only need to exist, nobody is really signing in.
@@ -133,6 +137,34 @@ describe('accessibility (axe)', { timeout: 30_000 }, () => {
 
       fireEvent.submit(container.querySelector('form') as HTMLFormElement);
       await screen.findAllByRole('alert');
+      expect(await accessibilityProblems(container)).toEqual([]);
+    });
+
+    it('the staff sign-in page, empty and showing its errors', async () => {
+      const { container } = draw(<StaffLoginPage />);
+      expect(await accessibilityProblems(container)).toEqual([]);
+
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+      await screen.findAllByRole('alert');
+      expect(await accessibilityProblems(container)).toEqual([]);
+    });
+
+    it('the administrator sign-in page, empty and showing its errors', async () => {
+      const { container } = draw(<AdminLoginPage />);
+      expect(await accessibilityProblems(container)).toEqual([]);
+
+      fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+      await screen.findAllByRole('alert');
+      expect(await accessibilityProblems(container)).toEqual([]);
+    });
+
+    it('the staff portal landing page', async () => {
+      const { container } = draw(<StaffPortalPage />);
+      expect(await accessibilityProblems(container)).toEqual([]);
+    });
+
+    it('the privacy notice', async () => {
+      const { container } = draw(<PrivacyPage />);
       expect(await accessibilityProblems(container)).toEqual([]);
     });
 

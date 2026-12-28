@@ -49,6 +49,9 @@ import {
   ListChecks,
   SidebarSimple,
   SquaresFour,
+  Key,
+  Plus,
+  UsersThree,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
@@ -94,6 +97,9 @@ const ICONS = {
   dashboard: SquaresFour,
   queue: ListChecks,
   sidebar: SidebarSimple,
+  key: Key,
+  plus: Plus,
+  users: UsersThree,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;

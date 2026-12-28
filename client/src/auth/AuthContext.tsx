@@ -36,6 +36,8 @@ interface AuthApi {
   signIn: (input: LoginInput) => Promise<AuthUser>;
   register: (input: RegisterInput) => Promise<AuthUser>;
   signOut: () => Promise<void>;
+  /** Replaces the signed-in person's details after they correct them (the session itself is unchanged). */
+  updateUser: (next: AuthUser) => void;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -101,9 +103,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     end();
   }, [end]);
 
+  // 3) After the profile page saves, show the new name everywhere without signing in again.
+  const updateUser = useCallback((next: AuthUser): void => setUser(next), []);
+
   const value = useMemo<AuthApi>(
-    () => ({ status, user, signIn, register, signOut }),
-    [status, user, signIn, register, signOut],
+    () => ({ status, user, signIn, register, signOut, updateUser }),
+    [status, user, signIn, register, signOut, updateUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -112,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 // SECTION 3: The hook
 // ------------------------------------------------------------
 
-/** Returns { status, user, signIn, register, signOut }. Must be used inside <AuthProvider>. */
+/** Returns { status, user, signIn, register, signOut, updateUser }. Must be used inside <AuthProvider>. */
 export function useAuth(): AuthApi {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used inside <AuthProvider>');

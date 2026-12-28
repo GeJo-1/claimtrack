@@ -37,6 +37,10 @@ export const AUDIT_ACTIONS = [
   'PERMISSION_DENIED',
   'DRAFT_DELETED',
   'DOCUMENT_DELETED',
+  'PROFILE_UPDATED',
+  'PASSWORD_CHANGED',
+  'PASSWORD_CHANGE_FAILED',
+  'USER_PASSWORD_RESET',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -67,4 +71,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   PERMISSION_DENIED: 'Access refused',
   DRAFT_DELETED: 'Draft deleted',
   DOCUMENT_DELETED: 'Document deleted',
+  PROFILE_UPDATED: 'Profile updated',
+  PASSWORD_CHANGED: 'Password changed',
+  PASSWORD_CHANGE_FAILED: 'Password change refused',
+  USER_PASSWORD_RESET: 'User password reset',
 };

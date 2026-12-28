@@ -120,6 +120,16 @@ export async function revokeAllSessionsForUser(db: Db, userId: string): Promise<
   await db.session.deleteMany({ where: { userId } });
 }
 
+/** Ends every session of a user EXCEPT the one they are using now (used when they change their password). */
+export async function revokeOtherSessions(
+  db: Db,
+  userId: string,
+  keepSessionId: string,
+): Promise<number> {
+  const result = await db.session.deleteMany({ where: { userId, id: { not: keepSessionId } } });
+  return result.count;
+}
+
 /** Deletes all sessions that are expired or idle. Returns how many were removed. */
 export async function purgeExpiredSessions(db: Db): Promise<number> {
   const result = await db.session.deleteMany({

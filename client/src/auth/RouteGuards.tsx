@@ -5,7 +5,8 @@
  * USED BY: client/src/AppRoutes.tsx
  * HOW IT WORKS (plain English): 1) GuestOnly: signed-in people are sent to their home page
  *   (or the page they were trying to reach) 2) RequireRole: signed-out people are sent to
- *   sign in, and people with the wrong role see a clear "not for your role" screen 3) while
+ *   the sign-in page that matches the area they tried to open (customer, staff or administrator),
+ *   and people with the wrong role see a clear "not for your role" screen 3) while
  *   we are still asking the server who the person is, a small loader shows.
  *   IMPORTANT: this is only kindness. The SERVER checks the role on every request; hiding a
  *   page here never replaces that.
@@ -18,6 +19,7 @@ import type { Role } from '@claimtrack/shared';
 import ForbiddenPage from '@/pages/ForbiddenPage';
 import { useAuth } from './AuthContext';
 import { homeFor } from './homeFor';
+import { loginPathFor } from './portals';
 
 // ------------------------------------------------------------
 // SECTION 1: Loader
@@ -61,7 +63,13 @@ export function RequireRole({ roles }: { roles: readonly Role[] }) {
   const location = useLocation();
   if (status === 'loading') return <FullPageLoader />;
   if (!user)
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    return (
+      <Navigate
+        to={loginPathFor(location.pathname)}
+        replace
+        state={{ from: location.pathname + location.search }}
+      />
+    );
   if (!roles.includes(user.role)) return <ForbiddenPage />;
   return <Outlet />;
 }

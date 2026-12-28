@@ -4,15 +4,19 @@
  * PURPOSE: The map of web addresses to pages.
  * USED BY: client/src/App.tsx (and tests, which draw it inside a pretend router).
  * HOW IT WORKS (plain English): pages are grouped by who may see them.
- *   1) Public pages: anyone, with the marketing header and footer.
- *   2) Signed-out pages (sign in, register): GuestOnly sends signed-in people away from them.
+ *   1) Public pages: anyone, with the marketing header and footer. There is a customer front page ("/")
+ *      and a staff portal front page ("/staff-portal"); administrators have no public page.
+ *      The privacy notice (/privacy) is public too, in a frame without landing-page section links.
+ *   2) Signed-out pages: GuestOnly sends signed-in people away from them. There are three sign-in pages,
+ *      one for customers (/login, plus /register), one for claims officers and supervisors (/staff-login)
+ *      and one for administrators (/admin-login).
  *   3) Signed-in pages: RequireRole checks the person is signed in, then a second RequireRole
  *      checks their role. These sit inside the app shell (header and navigation).
  *   Supervisor-only pages sit inside the staff group behind one more RequireRole check.
  *   Anything unknown shows the "not found" page. Later steps add routes to each group.
  *
- *   SPEED: the "front door" pages (landing, sign in, register, not found) are part of the first
- *   download. Every signed-in page is its own small download, fetched the first time somebody
+ *   SPEED: the customer "front door" pages (landing, sign in, register, not found) are part of the first
+ *   download. The staff portal pages and every signed-in page is its own small download, fetched the first time somebody
  *   opens it ("lazy loading"). So a visitor on the landing page never downloads the supervisor
  *   dashboard, and a customer never downloads the audit log. While a page is arriving, only the
  *   page area shows "Loading", and the header and menu stay where they are.
@@ -74,6 +78,15 @@ function lazyPage(load: () => Promise<{ default: ComponentType }>): ComponentTyp
 // SECTION 2: Pages fetched on demand
 // ------------------------------------------------------------
 
+// Staff portal and administrator front doors (public, but not everyone needs them)
+const StaffPortalPage = lazyPage(() => import('@/pages/StaffPortalPage'));
+const StaffLoginPage = lazyPage(() => import('@/pages/StaffLoginPage'));
+const AdminLoginPage = lazyPage(() => import('@/pages/AdminLoginPage'));
+
+// Public notice, and the profile page every signed-in role has
+const PrivacyPage = lazyPage(() => import('@/pages/PrivacyPage'));
+const ProfilePage = lazyPage(() => import('@/pages/ProfilePage'));
+
 // Customer
 const ClaimDetailPage = lazyPage(() => import('@/pages/ClaimDetailPage'));
 const ClaimSubmittedPage = lazyPage(() => import('@/pages/ClaimSubmittedPage'));
@@ -83,9 +96,10 @@ const StartClaimPage = lazyPage(() => import('@/pages/StartClaimPage'));
 const NotificationsPage = lazyPage(() => import('@/pages/NotificationsPage'));
 
 // Staff and administrators
-const AdminHomePage = lazyPage(() =>
-  import('@/pages/HomePlaceholders').then((module) => ({ default: module.AdminHomePage })),
-);
+const AdminHomePage = lazyPage(() => import('@/pages/AdminHomePage'));
+const AdminUsersPage = lazyPage(() => import('@/pages/AdminUsersPage'));
+const AdminClaimTypesPage = lazyPage(() => import('@/pages/AdminClaimTypesPage'));
+const AdminSettingsPage = lazyPage(() => import('@/pages/AdminSettingsPage'));
 const AssignmentBoardPage = lazyPage(() => import('@/pages/AssignmentBoardPage'));
 const ManagementDashboardPage = lazyPage(() => import('@/pages/ManagementDashboardPage'));
 const SlaMonitorPage = lazyPage(() => import('@/pages/SlaMonitorPage'));
@@ -107,24 +121,37 @@ const StaffQueuePage = lazyPage(() => import('@/pages/StaffQueuePage'));
 export function AppRoutes() {
   return (
     <Routes>
-      {/* 1. PUBLIC: anyone may see the landing page */}
+      {/* 1. PUBLIC: anyone may see the customer landing page and the staff portal landing page */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
       </Route>
+      <Route element={<PublicLayout portal="staff" />}>
+        <Route path="/staff-portal" element={<StaffPortalPage />} />
+      </Route>
+      <Route element={<PublicLayout showSections={false} />}>
+        <Route path="/privacy" element={<PrivacyPage />} />
+      </Route>
 
-      {/* 2. SIGNED OUT: sign in and register (signed-in people are sent to their workspace) */}
+      {/* 2. SIGNED OUT: the three sign-in pages and register (signed-in people are sent to their workspace) */}
       <Route element={<GuestOnly />}>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        <Route element={<AuthLayout portal="staff" />}>
+          <Route path="/staff-login" element={<StaffLoginPage />} />
+        </Route>
+        <Route element={<AuthLayout portal="admin" />}>
+          <Route path="/admin-login" element={<AdminLoginPage />} />
         </Route>
       </Route>
 
       {/* 3. SIGNED IN: any role first, then each role's own area, all inside the app shell */}
       <Route element={<RequireRole roles={ROLES} />}>
         <Route element={<AppShell />}>
-          {/* Every signed-in role: their own notifications */}
+          {/* Every signed-in role: their own notifications and profile */}
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           {/* Customers: follow a claim from first answer to final decision */}
           <Route element={<RequireRole roles={['CUSTOMER']} />}>
             <Route path="/claims" element={<MyClaimsPage />} />
@@ -161,6 +188,9 @@ export function AppRoutes() {
           {/* Administrators */}
           <Route element={<RequireRole roles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminHomePage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/claim-types" element={<AdminClaimTypesPage />} />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
           </Route>
         </Route>
       </Route>

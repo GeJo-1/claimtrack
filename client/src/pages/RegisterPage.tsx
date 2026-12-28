@@ -195,6 +195,17 @@ export default function RegisterPage() {
                 recorded in an audit log. You can ask to see or correct your information. This
                 follows the principles of the Data Protection Act, 2012 (Act 843).
               </p>
+              <p>
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline underline-offset-4"
+                >
+                  Read the full privacy notice
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </Link>
+              </p>
             </div>
           </details>
         </div>
