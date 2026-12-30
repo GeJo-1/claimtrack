@@ -5,7 +5,7 @@
  *          custom scrollbars, the tactile control styles (buttons, fields, dropdown, tick-box),
  *          light/dark surfaces, the gradient mesh and the grain overlay.
  * USED BY: client/src/main.tsx (loaded once for the whole app).
- * HOW IT WORKS (plain English): 1) loads the 3 self-hosted fonts 2) tells Tailwind our tokens
+ * HOW IT WORKS (plain English): 1) loads the 2 self-hosted fonts (Fraunces for headlines, Geologica for everything else) 2) tells Tailwind our tokens
  *   (and removes its default colours so nothing looks "template") 3) defines one imaginary light
  *   source that shines from the top: raised things get a bright top edge and a soft shadow below,
  *   pressed-in things (text fields) get a shadow inside their top edge 4) defines which colours
@@ -18,9 +18,8 @@
 /* ------------------------------------------------------------
    SECTION 1: Fonts (variable, Latin subset loaded on demand)
    ------------------------------------------------------------ */
-@import '@fontsource-variable/manrope';
-@import '@fontsource-variable/instrument-sans';
-@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/geologica';
 
 @import 'tailwindcss';
 
@@ -71,9 +70,13 @@
   --color-status-declined: var(--brand-status-declined);
   --color-status-risk: var(--brand-status-atRisk);
 
-  --font-display: 'Manrope Variable', sans-serif;
-  --font-sans: 'Instrument Sans Variable', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', monospace;
+  /* Headlines: Fraunces, a serif with the feel of a well-printed agreement. */
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  /* Everything else: Geologica. */
+  --font-sans: 'Geologica Variable', system-ui, sans-serif;
+  /* No separate monospace font any more: "font-mono" (claim references) uses Geologica with
+     equal-width digits, see the base styles below. */
+  --font-mono: 'Geologica Variable', system-ui, sans-serif;
 
   /* Fluid type scale: sizes grow smoothly between phone and desktop */
   --text-display: clamp(2.25rem, 1.4rem + 3.4vw, 2.75rem);
@@ -94,17 +97,24 @@
      catching the rim), then a tight shadow, then a long soft one. In dark mode the shadow tint
      turns black so depth still shows. */
   --shadow-rest:
-    inset 0 1px 0 var(--lit), 0 1px 2px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
-    0 3px 10px -2px color-mix(in srgb, var(--shadow-tint) 8%, transparent);
+    inset 0 1px 0 var(--lit), inset 0 -2px 0 color-mix(in srgb, var(--shadow-tint) 5%, transparent),
+    0 1px 0 color-mix(in srgb, var(--shadow-tint) 16%, transparent),
+    0 4px 6px -2px color-mix(in srgb, var(--shadow-tint) 12%, transparent),
+    0 12px 22px -10px color-mix(in srgb, var(--shadow-tint) 18%, transparent);
   --shadow-raised:
-    inset 0 1px 0 var(--lit), 0 2px 4px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
-    0 12px 26px -6px color-mix(in srgb, var(--shadow-tint) 18%, transparent);
+    inset 0 1px 0 var(--lit), inset 0 -2px 0 color-mix(in srgb, var(--shadow-tint) 6%, transparent),
+    0 2px 0 color-mix(in srgb, var(--shadow-tint) 18%, transparent),
+    0 8px 12px -4px color-mix(in srgb, var(--shadow-tint) 16%, transparent),
+    0 22px 34px -12px color-mix(in srgb, var(--shadow-tint) 28%, transparent);
   --shadow-floating:
-    inset 0 1px 0 var(--lit), 0 4px 8px color-mix(in srgb, var(--shadow-tint) 12%, transparent),
-    0 28px 60px -10px color-mix(in srgb, var(--shadow-tint) 32%, transparent);
+    inset 0 1px 0 var(--lit), inset 0 -2px 0 color-mix(in srgb, var(--shadow-tint) 6%, transparent),
+    0 3px 0 color-mix(in srgb, var(--shadow-tint) 20%, transparent),
+    0 14px 20px -6px color-mix(in srgb, var(--shadow-tint) 22%, transparent),
+    0 40px 70px -14px color-mix(in srgb, var(--shadow-tint) 42%, transparent);
   /* The opposite of raised: a surface pressed into the page (used by text fields). */
   --shadow-sunken:
-    inset 0 2px 4px color-mix(in srgb, var(--shadow-tint) 12%, transparent), 0 1px 0 var(--lit);
+    inset 0 3px 6px color-mix(in srgb, var(--shadow-tint) 16%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--shadow-tint) 5%, transparent), 0 1px 0 var(--lit);
 }
 
 /* ------------------------------------------------------------
@@ -174,7 +184,13 @@
   h1,
   h2,
   h3 {
-    @apply font-display font-extrabold tracking-tight;
+    @apply font-display font-semibold;
+    letter-spacing: -0.012em;
+  }
+  /* Claim references and other figures: equal-width digits, so they line up in columns. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
   }
   /* Figures line up in columns */
   .tabular {
@@ -182,12 +198,12 @@
   }
 }
 
-/* A small mono label used above headings and on table headings: "CLAIMS QUEUE", "STATUS". */
+/* A small spaced-out label used above headings: "CLAIMS QUEUE", "STATUS". */
 .eyebrow {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--surface-brand-text);
 }
@@ -319,6 +335,8 @@
       color-mix(in srgb, var(--surface-ink) 2.5%, var(--surface-card)) 100%
     );
     border: 1px solid var(--surface-line);
+    /* A darker lower edge gives the plate real thickness. */
+    border-bottom-color: color-mix(in srgb, var(--surface-ink) 24%, transparent);
   }
 
   /* ---- Button: a key with a visible lower edge that squashes when pressed ---- */
@@ -339,13 +357,13 @@
     background-color: var(--b-bot);
     background-image: linear-gradient(180deg, var(--b-top), var(--b-bot));
     color: var(--b-text);
-    font-family: var(--font-display);
-    letter-spacing: -0.005em;
+    font-family: var(--font-sans);
+    letter-spacing: 0.005em;
     box-shadow:
       inset 0 1px 0 var(--b-hi),
-      inset 0 -1px 0 rgb(0 0 0 / 0.14),
-      0 2px 0 var(--b-edge),
-      0 10px 16px -8px color-mix(in srgb, var(--b-glow) 70%, transparent);
+      inset 0 -2px 0 rgb(0 0 0 / 0.16),
+      0 3px 0 var(--b-edge),
+      0 12px 18px -8px color-mix(in srgb, var(--b-glow) 70%, transparent);
     transition:
       transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 140ms ease,
@@ -365,15 +383,15 @@
     transform: translateY(var(--b-lift));
     box-shadow:
       inset 0 1px 0 var(--b-hi),
-      inset 0 -1px 0 rgb(0 0 0 / 0.14),
-      0 3px 0 var(--b-edge),
-      0 14px 22px -8px color-mix(in srgb, var(--b-glow) 80%, transparent);
+      inset 0 -2px 0 rgb(0 0 0 / 0.16),
+      0 4px 0 var(--b-edge),
+      0 16px 24px -8px color-mix(in srgb, var(--b-glow) 80%, transparent);
   }
   .ct-btn:active:not(:disabled) {
     filter: none;
-    transform: translateY(2px);
+    transform: translateY(3px);
     box-shadow:
-      inset 0 2px 5px rgb(0 0 0 / 0.28),
+      inset 0 3px 6px rgb(0 0 0 / 0.3),
       0 0 0 var(--b-edge),
       0 2px 4px -2px color-mix(in srgb, var(--b-glow) 60%, transparent);
   }
@@ -643,12 +661,12 @@
     box-shadow: 0 0 12px var(--brand-accent-500);
   }
 
-  /* ---- Table heading text: small, mono and spaced out, like a printed ledger ---- */
+  /* ---- Table heading text: small, spaced out capitals, like a printed ledger ---- */
   .ct-th {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--surface-ink) 72%, transparent);
   }
@@ -663,7 +681,9 @@
     );
     box-shadow:
       inset 0 1px 0 var(--lit),
-      0 8px 18px -8px color-mix(in srgb, var(--brand-primary-500) 60%, transparent);
+      inset 0 -3px 5px color-mix(in srgb, var(--brand-primary-700) 14%, transparent),
+      0 2px 0 color-mix(in srgb, var(--brand-primary-700) 32%, transparent),
+      0 10px 18px -8px color-mix(in srgb, var(--brand-primary-500) 65%, transparent);
   }
   .dark .ct-medal {
     background-image: radial-gradient(
@@ -672,6 +692,85 @@
       color-mix(in srgb, var(--brand-primary-500) 24%, var(--surface-card)) 70%
     );
   }
+}
+
+/* ------------------------------------------------------------
+   SECTION 5B-2: Raised icons
+   What it does: 1) every icon gets a tiny embossed shadow (a light line below, a soft shadow
+   under it) so it looks like a small object rather than a flat drawing 2) icons inside a button
+   get a dark engraved line instead 3) the icon at the start of a menu link sits on its own small
+   raised tile, which turns amber-tinted for the page you are on.
+   Why: this is the "3D feel" for icons, done in one place so no screen needs to change.
+   ------------------------------------------------------------ */
+svg.ct-icon {
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, white 70%, transparent))
+    drop-shadow(0 2px 1.5px color-mix(in srgb, var(--shadow-tint) 30%, transparent));
+}
+.dark svg.ct-icon {
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
+}
+.ct-btn svg.ct-icon,
+.dark .ct-btn svg.ct-icon {
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25));
+}
+.ct-btn--secondary svg.ct-icon,
+.ct-btn--ghost svg.ct-icon {
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, white 70%, transparent));
+}
+.dark .ct-btn--secondary svg.ct-icon,
+.dark .ct-btn--ghost svg.ct-icon {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
+}
+.ct-nav > svg.ct-icon {
+  filter: none;
+  box-sizing: content-box;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--brand-primary-500) 24%, transparent);
+  border-radius: 10px;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 60%, var(--surface-card)),
+    color-mix(in srgb, var(--brand-primary-500) 14%, var(--surface-card))
+  );
+  box-shadow:
+    inset 0 1px 0 var(--lit),
+    0 2px 0 color-mix(in srgb, var(--brand-primary-700) 26%, transparent),
+    0 5px 8px -4px color-mix(in srgb, var(--brand-primary-500) 50%, transparent);
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+.dark .ct-nav > svg.ct-icon {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 12%, var(--surface-card)),
+    color-mix(in srgb, var(--brand-primary-500) 24%, var(--surface-card))
+  );
+  box-shadow:
+    inset 0 1px 0 var(--lit),
+    0 2px 0 rgb(0 0 0 / 0.45);
+}
+.ct-nav:hover > svg.ct-icon {
+  transform: translateY(-1px);
+}
+.ct-nav[aria-current='page'] > svg.ct-icon {
+  border-color: color-mix(in srgb, var(--brand-accent-500) 55%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 45%, var(--brand-accent-300)),
+    color-mix(in srgb, var(--brand-accent-300) 70%, var(--surface-card))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 2px 0 color-mix(in srgb, var(--brand-accent-500) 60%, transparent),
+    0 6px 10px -4px color-mix(in srgb, var(--brand-accent-500) 70%, transparent);
+}
+.dark .ct-nav[aria-current='page'] > svg.ct-icon {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--brand-accent-300) 40%, var(--surface-card)),
+    color-mix(in srgb, var(--brand-accent-500) 30%, var(--surface-card))
+  );
 }
 
 /* ------------------------------------------------------------

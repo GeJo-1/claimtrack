@@ -6,16 +6,10 @@
     <meta name="theme-color" content="#0F5B63" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>ClaimTrack</title>
-    <!-- Applies the saved light/dark choice BEFORE the page paints, so there is no flash. -->
-    <script>
-      try {
-        var saved = localStorage.getItem('claimtrack-theme');
-        var dark = saved
-          ? saved === 'dark'
-          : window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (dark) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <!-- Applies the saved light/dark choice BEFORE the page paints, so there is no flash.
+         It is a separate file (client/public/theme-init.js) because the live site's security
+         rules do not allow scripts written inside the page. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

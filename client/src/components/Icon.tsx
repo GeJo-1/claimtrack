@@ -9,6 +9,8 @@
  *   Duotone weight is for feature and empty-state icons; regular for dense UI. Duotone icons
  *   draw their soft background layer a little stronger than stock (see index.css, Section 5C),
  *   and with accent set that layer turns amber, which is our signature icon look.
+ *   Every icon also gets the "ct-icon" class, which adds a small embossed shadow so icons look raised
+ *   (index.css, Section 5B-2).
  * RELATED REQUIREMENT: Section 6.2: Phosphor only, wrapped in one <Icon /> component
  * ============================================================
  */
@@ -132,7 +134,11 @@ export function Icon({
     <Glyph
       size={size}
       weight={weight}
-      className={cn(weight === 'duotone' && (accent ? 'ct-duo-accent' : 'ct-duo'), className)}
+      className={cn(
+        'ct-icon',
+        weight === 'duotone' && (accent ? 'ct-duo-accent' : 'ct-duo'),
+        className,
+      )}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

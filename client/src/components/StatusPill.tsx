@@ -77,7 +77,7 @@ export function StatusPill({ status, className }: { status: ClaimStatus; classNa
     <span
       className={cn(
         'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-1 pr-3 pl-2 text-sm font-semibold text-ink',
-        'shadow-[inset_0_1px_0_var(--lit),0_1px_2px_color-mix(in_srgb,var(--shadow-tint)_10%,transparent)]',
+        'shadow-[inset_0_1px_0_var(--lit),inset_0_-2px_0_color-mix(in_srgb,var(--shadow-tint)_6%,transparent),0_2px_0_color-mix(in_srgb,var(--shadow-tint)_14%,transparent),0_4px_6px_-3px_color-mix(in_srgb,var(--shadow-tint)_18%,transparent)]',
         style.tint,
         className,
       )}

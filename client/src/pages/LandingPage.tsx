@@ -57,9 +57,11 @@ function SectionHeading({ id, title, intro }: { id: string; title: string; intro
 
 function PointCard({ point, step }: { point: Point; step?: number }) {
   return (
-    <li className="rounded-card border border-line bg-card p-5 shadow-rest">
+    <li className="ct-surface rounded-card p-5 shadow-raised">
       <div className="flex items-center justify-between">
-        <Icon name={point.icon} size={30} weight="duotone" className="text-brand" />
+        <span className="ct-medal grid size-14 place-items-center rounded-full text-brand">
+          <Icon name={point.icon} size={28} weight="duotone" accent />
+        </span>
         {step !== undefined ? (
           <span aria-hidden="true" className="tabular font-mono text-sm font-semibold text-ink/60">
             Step {step}
@@ -222,7 +224,7 @@ export default function LandingPage() {
       {user ? null : (
         <section className="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
           <Reveal>
-            <div className="rounded-hero bg-primary-900 p-8 text-center text-on-primary shadow-floating sm:p-12">
+            <div className="rounded-hero bg-linear-to-b from-[color-mix(in_srgb,var(--brand-primary-900)_82%,var(--brand-primary-700))] to-primary-900 p-8 text-center text-on-primary shadow-floating sm:p-12">
               <h2 className="text-h1">Ready to see how it feels?</h2>
               <p className="mx-auto mt-2 max-w-xl text-on-primary/80">
                 Create a free demo account and follow a claim from first answer to final decision.

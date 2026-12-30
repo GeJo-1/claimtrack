@@ -32,30 +32,30 @@ people use it: **customers**, **claims officers**, **supervisors** and **adminis
 
 The design follows four goals from the research proposal. Each goal shaped specific technical choices.
 
-| Goal | What it means | Main technical consequences |
-| ---- | ------------- | --------------------------- |
-| **Traceability** | A customer can always see where a claim is and what happens next. | Unique reference numbers, a fixed list of claim statuses, a timeline of claim events, a "what happens next" panel. |
-| **Accessibility** | Anyone, on any device, can use it. | Mobile-first layouts, semantic HTML, keyboard support, light and dark themes, automated axe checks in unit and browser tests. |
-| **Operational visibility** | Supervisors can see the workload and where claims get stuck. | Dashboard, deadline (SLA) monitor, bottleneck timings, CSV reports, all computed from real records. |
-| **Accountability and data protection** | Every action is attributable; people see only what they should. | Role permissions enforced on the server, an append-only audit log, ownership checks, private document storage. |
+| Goal                                   | What it means                                                     | Main technical consequences                                                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Traceability**                       | A customer can always see where a claim is and what happens next. | Unique reference numbers, a fixed list of claim statuses, a timeline of claim events, a "what happens next" panel.            |
+| **Accessibility**                      | Anyone, on any device, can use it.                                | Mobile-first layouts, semantic HTML, keyboard support, light and dark themes, automated axe checks in unit and browser tests. |
+| **Operational visibility**             | Supervisors can see the workload and where claims get stuck.      | Dashboard, deadline (SLA) monitor, bottleneck timings, CSV reports, all computed from real records.                           |
+| **Accountability and data protection** | Every action is attributable; people see only what they should.   | Role permissions enforced on the server, an append-only audit log, ownership checks, private document storage.                |
 
 ## 2. Technology and the reasons for it
 
-| Choice | Why |
-| ------ | --- |
-| **TypeScript everywhere** (strict settings) | One language for website, API and shared rules. The compiler catches whole classes of mistakes before the code runs. |
-| **npm workspaces monorepo** (`client`, `server`, `shared`) | The three packages are developed and tested together and can share code without publishing anything. |
-| **A `shared` package** (Zod schemas, roles, permissions, statuses, deadline rules) | The website and the API use the *same* definitions. They cannot drift apart, so a rule changed once is changed everywhere. |
-| **React 19 + Vite** | A mainstream, fast way to build the interface, with quick reloads while developing. |
-| **Tailwind CSS v4 with custom design tokens** | A consistent, custom look (spacing, radii, shadows, colours, dark mode) without a stock component-library appearance. |
-| **Fraunces and Geologica, self-hosted** | Fraunces, a serif with the feel of a well-printed agreement, for headlines; Geologica, a clean modern sans-serif, for everything else. Self-hosting means no request to an outside font service. |
-| **Hand-drawn SVG charts** | No chart library to download, and full control over accessibility and style. |
-| **Express 5** | A small, well-known web framework. Async errors reach the error handler automatically. |
-| **PostgreSQL + Prisma** | A real relational database with constraints, transactions and triggers; Prisma gives typed queries and versioned migrations. |
-| **Zod** | One schema describes both the shape of data and its error messages; used for forms and for API validation. |
-| **Argon2id** | A modern, memory-hard password hashing method. |
-| **Cookie sessions stored in the database** | A session can be ended on the server at any time (for example when an account is deactivated); nothing sensitive sits in the browser. |
-| **Vitest, Testing Library, Supertest, axe-core, Playwright** | Unit, component, API, accessibility and real-browser tests. |
+| Choice                                                                             | Why                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **TypeScript everywhere** (strict settings)                                        | One language for website, API and shared rules. The compiler catches whole classes of mistakes before the code runs.                                                                             |
+| **npm workspaces monorepo** (`client`, `server`, `shared`)                         | The three packages are developed and tested together and can share code without publishing anything.                                                                                             |
+| **A `shared` package** (Zod schemas, roles, permissions, statuses, deadline rules) | The website and the API use the _same_ definitions. They cannot drift apart, so a rule changed once is changed everywhere.                                                                       |
+| **React 19 + Vite**                                                                | A mainstream, fast way to build the interface, with quick reloads while developing.                                                                                                              |
+| **Tailwind CSS v4 with custom design tokens**                                      | A consistent, custom look (spacing, radii, shadows, colours, dark mode) without a stock component-library appearance.                                                                            |
+| **Fraunces and Geologica, self-hosted**                                            | Fraunces, a serif with the feel of a well-printed agreement, for headlines; Geologica, a clean modern sans-serif, for everything else. Self-hosting means no request to an outside font service. |
+| **Hand-drawn SVG charts**                                                          | No chart library to download, and full control over accessibility and style.                                                                                                                     |
+| **Express 5**                                                                      | A small, well-known web framework. Async errors reach the error handler automatically.                                                                                                           |
+| **PostgreSQL + Prisma**                                                            | A real relational database with constraints, transactions and triggers; Prisma gives typed queries and versioned migrations.                                                                     |
+| **Zod**                                                                            | One schema describes both the shape of data and its error messages; used for forms and for API validation.                                                                                       |
+| **Argon2id**                                                                       | A modern, memory-hard password hashing method.                                                                                                                                                   |
+| **Cookie sessions stored in the database**                                         | A session can be ended on the server at any time (for example when an account is deactivated); nothing sensitive sits in the browser.                                                            |
+| **Vitest, Testing Library, Supertest, axe-core, Playwright**                       | Unit, component, API, accessibility and real-browser tests.                                                                                                                                      |
 
 ## 3. System overview
 
@@ -143,25 +143,25 @@ route files and fails if a protected route has no guard.
 
 The database is defined in `prisma/schema.prisma`. In words:
 
-| Model | What it holds |
-| ----- | ------------- |
-| **User** | An account: name, email, password hash, role (`CUSTOMER`, `CLAIMS_OFFICER`, `SUPERVISOR`, `ADMIN`) and status (active or deactivated). |
-| **CustomerProfile** | The extra details for a customer account. |
-| **Session** | A signed-in session: its CSRF token and its expiry times. |
-| **ClaimType** | A kind of claim the customer can start. |
-| **RequiredDocument** | One item on the document checklist of a claim type. |
-| **Claim** | The claim itself: unique reference (for example `CLM-2026-000050`), customer, type, status, priority, assigned officer, incident details and the key dates used by the deadline clock. |
-| **ClaimDocument** | An uploaded file: its stored (random) name, type, size and which checklist item it answers. |
-| **InformationRequest** | A question from staff to the customer, and the customer's reply. |
-| **InternalNote** | A note visible to staff only, never to the customer. |
-| **Decision** | The officer's recommendation and the supervisor's resolution (approved, declined or sent back), plus the reason shown to the customer. |
-| **ClaimEvent** | One line in the claim's timeline, shown to the customer and staff. |
-| **AuditLog** | The permanent record of who did what and when. Append-only (see section 12). |
-| **Notification** | An in-app message for a user. |
-| **OutboxMessage** | A *simulated* email or text message. Nothing is actually sent. |
-| **AppSetting** | Stored settings. The deadline rules live here under the key `sla.rules`. |
-| **PublicHoliday** | Dates that do not count as working days in the deadline clock. |
-| **ReferenceCounter** | Hands out the next number for claim references without gaps or duplicates. |
+| Model                  | What it holds                                                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User**               | An account: name, email, password hash, role (`CUSTOMER`, `CLAIMS_OFFICER`, `SUPERVISOR`, `ADMIN`) and status (active or deactivated).                                                 |
+| **CustomerProfile**    | The extra details for a customer account.                                                                                                                                              |
+| **Session**            | A signed-in session: its CSRF token and its expiry times.                                                                                                                              |
+| **ClaimType**          | A kind of claim the customer can start.                                                                                                                                                |
+| **RequiredDocument**   | One item on the document checklist of a claim type.                                                                                                                                    |
+| **Claim**              | The claim itself: unique reference (for example `CLM-2026-000050`), customer, type, status, priority, assigned officer, incident details and the key dates used by the deadline clock. |
+| **ClaimDocument**      | An uploaded file: its stored (random) name, type, size and which checklist item it answers.                                                                                            |
+| **InformationRequest** | A question from staff to the customer, and the customer's reply.                                                                                                                       |
+| **InternalNote**       | A note visible to staff only, never to the customer.                                                                                                                                   |
+| **Decision**           | The officer's recommendation and the supervisor's resolution (approved, declined or sent back), plus the reason shown to the customer.                                                 |
+| **ClaimEvent**         | One line in the claim's timeline, shown to the customer and staff.                                                                                                                     |
+| **AuditLog**           | The permanent record of who did what and when. Append-only (see section 12).                                                                                                           |
+| **Notification**       | An in-app message for a user.                                                                                                                                                          |
+| **OutboxMessage**      | A _simulated_ email or text message. Nothing is actually sent.                                                                                                                         |
+| **AppSetting**         | Stored settings. The deadline rules live here under the key `sla.rules`.                                                                                                               |
+| **PublicHoliday**      | Dates that do not count as working days in the deadline clock.                                                                                                                         |
+| **ReferenceCounter**   | Hands out the next number for claim references without gaps or duplicates.                                                                                                             |
 
 Main relationships, in short: a customer **has many** claims; a claim **belongs to** a claim type and **may be
 assigned to** an officer; a claim **has many** documents, information requests, notes, decisions and events;
@@ -177,23 +177,23 @@ Database rules that do not depend on the application code:
 
 ## 7. Security design
 
-| Topic | What the system does |
-| ----- | -------------------- |
-| **Passwords** | Hashed with Argon2id. Plain passwords are never stored or logged. |
-| **Sessions** | Stored in the database. A session ends after **45 minutes without activity** or **8 hours in total**. Signing out ends it on the server. Changing a password ends the person's *other* sessions. |
-| **CSRF** | Each session has its own random token, sent by the website in the `X-CSRF-Token` header on every change request. The server refuses a request without the right token. |
-| **Headers** | Helmet sets the standard protective headers. |
-| **Rate limiting** | Separate limits for the API as a whole, for sign-in and for registration. |
-| **Account lockout** | After **5 failed sign-ins within 15 minutes** the account is locked for the rest of that window. |
-| **Three doors** | Customers, staff and administrators have separate sign-in pages, and the server checks that the account belongs to the door used. |
-| **Permissions** | Defined once in `shared/src/permissions.ts`; enforced by `requirePermission` on every protected route; proven by a test over the whole matrix. The website only *hides* buttons for convenience: the server is what actually decides. |
-| **Ownership** | A customer asking for a claim that is not theirs gets "not found", exactly as if it did not exist, so claim references cannot be guessed. |
-| **Administrator separation** | The administrator role holds no claim permissions at all. |
-| **Uploads** | Only PDF, JPG and PNG are accepted. The file's real type is checked from its first bytes ("magic bytes"), not just its name. Files are stored under random names in a private folder that is not served by the website. Downloads go through the API, which checks the permission each time. There is a limit of 15 files per claim, and customers can hold at most 5 unfinished drafts. |
-| **Caching** | `Cache-Control: no-store` on every API response. |
-| **Input validation** | Every request body is validated against a shared Zod schema before any work begins. |
-| **Errors** | The API never returns stack traces or internal messages. |
-| **Secrets** | Kept in `.env` (never committed). Only `.env.example`, without real values, is in the repository. |
+| Topic                        | What the system does                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Passwords**                | Hashed with Argon2id. Plain passwords are never stored or logged.                                                                                                                                                                                                                                                                                                                        |
+| **Sessions**                 | Stored in the database. A session ends after **45 minutes without activity** or **8 hours in total**. Signing out ends it on the server. Changing a password ends the person's _other_ sessions.                                                                                                                                                                                         |
+| **CSRF**                     | Each session has its own random token, sent by the website in the `X-CSRF-Token` header on every change request. The server refuses a request without the right token.                                                                                                                                                                                                                   |
+| **Headers**                  | Helmet sets the standard protective headers.                                                                                                                                                                                                                                                                                                                                             |
+| **Rate limiting**            | Separate limits for the API as a whole, for sign-in and for registration.                                                                                                                                                                                                                                                                                                                |
+| **Account lockout**          | After **5 failed sign-ins within 15 minutes** the account is locked for the rest of that window.                                                                                                                                                                                                                                                                                         |
+| **Three doors**              | Customers, staff and administrators have separate sign-in pages, and the server checks that the account belongs to the door used.                                                                                                                                                                                                                                                        |
+| **Permissions**              | Defined once in `shared/src/permissions.ts`; enforced by `requirePermission` on every protected route; proven by a test over the whole matrix. The website only _hides_ buttons for convenience: the server is what actually decides.                                                                                                                                                    |
+| **Ownership**                | A customer asking for a claim that is not theirs gets "not found", exactly as if it did not exist, so claim references cannot be guessed.                                                                                                                                                                                                                                                |
+| **Administrator separation** | The administrator role holds no claim permissions at all.                                                                                                                                                                                                                                                                                                                                |
+| **Uploads**                  | Only PDF, JPG and PNG are accepted. The file's real type is checked from its first bytes ("magic bytes"), not just its name. Files are stored under random names in a private folder that is not served by the website. Downloads go through the API, which checks the permission each time. There is a limit of 15 files per claim, and customers can hold at most 5 unfinished drafts. |
+| **Caching**                  | `Cache-Control: no-store` on every API response.                                                                                                                                                                                                                                                                                                                                         |
+| **Input validation**         | Every request body is validated against a shared Zod schema before any work begins.                                                                                                                                                                                                                                                                                                      |
+| **Errors**                   | The API never returns stack traces or internal messages.                                                                                                                                                                                                                                                                                                                                 |
+| **Secrets**                  | Kept in `.env` (never committed). Only `.env.example`, without real values, is in the repository.                                                                                                                                                                                                                                                                                        |
 
 ## 8. The claim lifecycle
 
